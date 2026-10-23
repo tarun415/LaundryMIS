@@ -1,4 +1,5 @@
 ﻿using LaudaryMis.Helpers;
+using LaudaryMis.Infrastructure;
 using LaudaryMis.Services;
 using LaudaryMis.Services.Interfaces;
 using LaudaryMis.ViewModels;
@@ -8,6 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace LaudaryMis.Controllers
 {
     [Authorize]
+    [SupervisorAllowed]
     public class ReportController : Controller
     {
         private readonly IReportService _rptservice;
@@ -30,11 +32,13 @@ namespace LaudaryMis.Controllers
         }
 
         // Totals for the report pages: all hospitals for admin, otherwise only the signed-in
-        // hospital or vendor. A login without its id claim gets an id that matches nothing.
+        // hospital or vendor (a Supervisor: its vendor at its hospital). A login without its id
+        // claim gets an id that matches nothing.
         private (int? HospitalId, int? ProviderId) Scope() =>
             User.IsAdmin() ? (null, null)
             : User.IsInRole("Hospital") ? (User.HospitalId() ?? -1, null)
             : User.IsInRole("ServiceProvider") ? (null, User.ProviderId() ?? -1)
+            : User.IsSupervisor() ? (User.HospitalId() ?? -1, User.ProviderId() ?? -1)
             : (-1, null);
 
         //Delivery Report for both provider and Hospital

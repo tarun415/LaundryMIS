@@ -136,6 +136,14 @@ namespace LaudaryMis.Services
             if (user.IsInRole("ServiceProvider") && user.ProviderId() is int providerId)
                 return await IdsAsync(providerSql, providerId);
 
+            // A Supervisor: its vendor's records that are also its hospital's
+            if (user.IsSupervisor() && user.ProviderId() is int supProviderId && user.HospitalId() is int supHospitalId)
+            {
+                var ids = await IdsAsync(providerSql, supProviderId);
+                ids.IntersectWith(await IdsAsync(hospitalSql, supHospitalId));
+                return ids;
+            }
+
             return new HashSet<int>();
         }
 

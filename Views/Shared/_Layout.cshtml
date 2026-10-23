@@ -1,4 +1,4 @@
-@{
+﻿@{
     var roleClaim = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
     var displayName = User.Identity?.Name ?? "";
     var csrfToken = Context.RequestServices
@@ -10,6 +10,7 @@
         .Take(2)
         .Select(p => char.ToUpperInvariant(p[0])));
     if (string.IsNullOrEmpty(initials)) { initials = "U"; }
+    var isSupervisor = roleClaim == "Supervisor";
 }
 <!DOCTYPE html>
 <html lang="en">
@@ -61,7 +62,14 @@
             <div class="topbar-emblem"><i class="fa-solid fa-shirt"></i></div>
             <div class="min-w-0">
                 <div class="topbar-brand">DGMH UP <span>Laundry MIS</span></div>
-                <div class="topbar-sub">Mechanized Laundry Services &middot; 197 Hospitals</div>
+                @if (isSupervisor)
+                {
+                    <div class="topbar-sub">Supervisor Portal &middot; @User.FindFirst("HospitalName")?.Value</div>
+                }
+                else
+                {
+                    <div class="topbar-sub">Mechanized Laundry Services &middot; 197 Hospitals</div>
+                }
             </div>
         </div>
 
@@ -173,7 +181,11 @@
                 WprStatus:             '@Url.Action("WprStatus", "Bill")',
                 MyBills:               '@Url.Action("MyBills", "Bill")',
                 RaiseDispute:          '@Url.Action("Raise", "Dispute")',
-                MyDisputes:            '@Url.Action("Mine", "Dispute")'
+                MyDisputes:            '@Url.Action("Mine", "Dispute")',
+                SupervisorLogins:      '@Url.Action("Index", "SupervisorLogins")',
+                DailyEntry:            '@Url.Action("DailyEntry", "Provider")',
+                DailyEntryList:        '@Url.Action("DailyEntryList", "Provider")',
+                DeliveryList:          '@Url.Action("DeliveryList", "Provider")'
             },
             cms: {
                 dashboard:  '@Url.Action("Dashboard", "CMS")',
@@ -246,7 +258,26 @@
                 { section: "Compliance" },
                 { id: "WarningLetterList", icon: "fa-triangle-exclamation", label: "Warning Letters", route: routes.provider.WarningLetterList },
                 { section: "Account" },
-                { id: "Profile", icon: "fa-id-card", label: "Profile & Documents", route: routes.provider.Profile }
+                { id: "Profile", icon: "fa-id-card", label: "Profile & Documents", route: routes.provider.Profile },
+                { id: "SupervisorLogins", icon: "fa-user-tie", label: "Supervisor Logins", route: routes.provider.SupervisorLogins }
+            ],
+            // A Supervisor: the Service Provider's operational pages for its own hospital, no money pages
+            Supervisor: [
+                { section: "Overview" },
+                { id: "dashboard", icon: "fa-gauge-high", label: "Dashboard", route: routes.provider.dashboard },
+                { section: "Operations" },
+                { id: "AcceptPickup",   icon: "fa-hand-holding-hand", label: "Accept Pickup",     route: routes.provider.AcceptPickup },
+                { id: "DeliveryList",   icon: "fa-truck",             label: "Delivery Challans", route: routes.provider.DeliveryList },
+                { id: "DailyEntry",     icon: "fa-pen-to-square",     label: "Daily Entry",       route: routes.provider.DailyEntry },
+                { id: "DailyEntryList", icon: "fa-list",              label: "Daily Entry List",  route: routes.provider.DailyEntryList },
+                { section: "Reports" },
+                { id: "DeliverySummary",       icon: "fa-chart-column",   label: "Delivery Report",  route: routes.provider.DeliverySummary },
+                { id: "WeeklyDeliveryReport",  icon: "fa-calendar-week",  label: "Weekly Delivery",  route: routes.provider.WeeklyDeliveryReport },
+                { id: "MonthlyDeliveryReport", icon: "fa-calendar-days",  label: "Monthly Delivery", route: routes.provider.MonthlyDeliveryReport },
+                { id: "DeliveryAgingReport",   icon: "fa-hourglass-half", label: "Delivery Aging",   route: routes.provider.DeliveryAgingReport },
+                { section: "Compliance" },
+                { id: "WprStatus",         icon: "fa-clipboard-check",       label: "WPR Status",      route: routes.provider.WprStatus },
+                { id: "WarningLetterList", icon: "fa-triangle-exclamation", label: "Warning Letters", route: routes.provider.WarningLetterList }
             ]
         };
 

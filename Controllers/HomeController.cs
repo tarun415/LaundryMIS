@@ -1,10 +1,11 @@
-using System.Diagnostics;
+﻿using System.Diagnostics;
 using System.Security.Claims;
 using LaudaryMis.Models;
 using Microsoft.AspNetCore.Mvc;
 
 namespace LaudaryMis.Controllers
 {
+    [LaudaryMis.Infrastructure.SupervisorAllowed]
     public class HomeController : Controller
     {
         private readonly ILogger<HomeController> _logger;

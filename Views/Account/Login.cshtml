@@ -1,4 +1,4 @@
-@model LaudaryMis.ViewModels.LoginVM
+﻿@model LaudaryMis.ViewModels.LoginVM
 @{
     Layout = null;
 
@@ -7,7 +7,7 @@
     var reason = Context.Request.Query["reason"].ToString();
 
     // After a failed sign-in the page comes back with the role the person had chosen
-    var startRole = Model?.RoleId is 2 or 3 or 4 ? Model.RoleId : 1;
+    var startRole = Model?.RoleId is 2 or 3 or 4 or 5 ? Model.RoleId : 1;
 }
 
 <!DOCTYPE html>
@@ -90,6 +90,13 @@
                         You were signed out because another account signed in on this browser.
                     </div>
                 }
+                else if (reason == "supervisor-blocked")
+                {
+                    <div class="login-err">
+                        <i class="fa-solid fa-circle-exclamation me-1"></i>
+                        You were signed out: your Supervisor login was disabled or your hospital's agreement is no longer active. Please contact your Service Provider.
+                    </div>
+                }
                 else if (reason == "expired")
                 {
                     <div class="login-err">
@@ -133,6 +140,12 @@
                         <div class="role-sub">Vendor</div>
                     </div>
 
+                    <div class="role-btn @(startRole == 5 ? "selected" : "")" style="grid-column: 1 / -1;" role="radio" tabindex="0" aria-checked="@(startRole == 5 ? "true" : "false")" onclick="setRole(5, this)">
+                        <div class="role-icon"><i class="fa-solid fa-user-tie"></i></div>
+                        <div class="role-label">Supervisor</div>
+                        <div class="role-sub">Hospital supervisor of a Service Provider</div>
+                    </div>
+
                 </div>
 
                 <input type="hidden" id="RoleId" name="RoleId" value="@startRole" />
@@ -163,12 +176,15 @@
                 </div>
 
                 <!-- HOSPITAL / PROVIDER -->
+                <!-- SUPERVISOR: the same box, as "Mobile Number" only -->
                 <div id="contactFields" style="@(startRole is 1 or 4 ? "display:none;" : "")">
                     <div class="login-field">
-                        <label for="LoginId">Mobile number or Email</label>
+                        <label for="LoginId" id="LoginIdLabel">@(startRole == 5 ? "Mobile Number" : "Mobile number or Email")</label>
                         <input type="text" id="LoginId" name="LoginId" value="@Model?.LoginId" maxlength="200"
-                               autocomplete="username" placeholder="10-digit mobile number or email" />
-                        <div class="login-hint">Use the mobile number or the email you registered with. Either one works.</div>
+                               autocomplete="username" placeholder="@(startRole == 5 ? "10-digit mobile number" : "10-digit mobile number or email")" />
+                        <div class="login-hint" id="LoginIdHint">@(startRole == 5
+                            ? "Use the mobile number your Service Provider registered for you."
+                            : "Use the mobile number or the email you registered with. Either one works.")</div>
                     </div>
                 </div>
 
@@ -235,7 +251,15 @@
             // hospital and vendor with a mobile number or an email
             document.getElementById("adminFields").style.display = roleId == 1 ? "block" : "none";
             document.getElementById("cmsFields").style.display = roleId == 4 ? "block" : "none";
-            document.getElementById("contactFields").style.display = (roleId == 2 || roleId == 3) ? "block" : "none";
+            document.getElementById("contactFields").style.display = (roleId == 2 || roleId == 3 || roleId == 5) ? "block" : "none";
+
+            // A Supervisor signs in with the mobile number only
+            var sup = roleId == 5;
+            document.getElementById("LoginIdLabel").textContent = sup ? "Mobile Number" : "Mobile number or Email";
+            document.getElementById("LoginId").placeholder = sup ? "10-digit mobile number" : "10-digit mobile number or email";
+            document.getElementById("LoginIdHint").textContent = sup
+                ? "Use the mobile number your Service Provider registered for you."
+                : "Use the mobile number or the email you registered with. Either one works.";
 
             if (roleId == 4) loadCmsDistricts();
         }

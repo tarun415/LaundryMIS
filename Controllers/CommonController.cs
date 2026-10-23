@@ -20,6 +20,7 @@ namespace LaudaryMis.Controllers
         // =========================
 
         [HttpGet]
+        [LaudaryMis.Infrastructure.SupervisorAllowed]
         public async Task<JsonResult> GetWards()
         {
             var data = await _comservice.GetWards();

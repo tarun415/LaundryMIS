@@ -10,6 +10,8 @@
     <ContainerBaseImage>mcr.microsoft.com/dotnet/aspnet:9.0-nanoserver-1809</ContainerBaseImage>
     <UserSecretsId>66bb26e4-a950-4032-9d5b-1196753bd888</UserSecretsId>
     <DockerfileContext>.</DockerfileContext>
+    <!-- The test project lives inside this folder; keep its files out of the web app -->
+    <DefaultItemExcludes>$(DefaultItemExcludes);Tests\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>

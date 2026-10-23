@@ -13,8 +13,13 @@ var builder = WebApplication.CreateBuilder(args);
 
 // MVC
 // Every POST/PUT/DELETE must carry a valid anti-forgery token.
+// A Supervisor login may open only the pages marked [SupervisorAllowed], and is signed out
+// as soon as it is disabled or its hospital agreement ends.
 builder.Services.AddControllersWithViews(o =>
-    o.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute()));
+{
+    o.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
+    o.Filters.Add<LaudaryMis.Infrastructure.SupervisorAccessFilter>();
+});
 
 
 // Authentication
@@ -29,6 +34,20 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
         options.ExpireTimeSpan = TimeSpan.FromHours(8);
 
         options.SlidingExpiration = true;
+
+        // A Supervisor that opens a Service Provider-only page (bills, invoices ...) goes back to its
+        // dashboard with a message, not to the sign-in page
+        var defaultDenied = options.Events.OnRedirectToAccessDenied;
+        options.Events.OnRedirectToAccessDenied = context =>
+        {
+            if (context.HttpContext.User.IsInRole("Supervisor")
+                && context.Request.Headers["X-Requested-With"] != "XMLHttpRequest")
+            {
+                context.Response.Redirect("/Provider/Dashboard?denied=1");
+                return Task.CompletedTask;
+            }
+            return defaultDenied(context);
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -86,6 +105,8 @@ builder.Services.AddScoped<IProviderProfileRepository, ProviderProfileRepository
 builder.Services.AddScoped<IProviderProfileService, ProviderProfileService>();
 builder.Services.AddScoped<IActivationCodeRepository, ActivationCodeRepository>();
 builder.Services.AddScoped<IActivationCodeService, ActivationCodeService>();
+builder.Services.AddScoped<ISupervisorRepository, SupervisorRepository>();
+builder.Services.AddScoped<ISupervisorService, SupervisorService>();
 // Mobile / email checks for registrations (plausible, unique, real email domain)
 builder.Services.AddMemoryCache();
 builder.Services.AddSingleton<EmailDomainChecker>();

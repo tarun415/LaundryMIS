@@ -1,4 +1,5 @@
 ﻿using LaudaryMis.Helpers;
+using LaudaryMis.Infrastructure;
 using LaudaryMis.Models;
 using LaudaryMis.Services;
 using LaudaryMis.Services.Interfaces;
@@ -33,6 +34,7 @@ namespace LaudaryMis.Controllers
             _hospitalService = hospitalService;
             _agreementService = agreementService;
         }
+        [SupervisorAllowed]
         public async Task<IActionResult> WarningLetterList(
     int? agreementId,
     int? hospitalId,
@@ -43,6 +45,10 @@ namespace LaudaryMis.Controllers
             // A hospital only lists its own letters, whatever the query string says
             if (User.IsInRole("Hospital"))
                 hospitalId = User.HospitalId() ?? -1;
+
+            // A Supervisor only lists its own hospital's letters
+            if (User.IsSupervisor())
+                hospitalId = User.SupervisorHospitalId();
 
             // The list rows carry only the agreement, so they are limited by the user's own agreements
             var ownAgreements = await _guard.VisibleAgreementIdsAsync(User);
@@ -140,6 +146,7 @@ namespace LaudaryMis.Controllers
 
             return View(generateVM);
         }
+        [SupervisorAllowed]
         public async Task<IActionResult> WarningLetterDetails(
     int warningId)
         {
@@ -154,6 +161,7 @@ namespace LaudaryMis.Controllers
 
             return View(warning);
         }
+        [SupervisorAllowed]
         public async Task<IActionResult> PrintWarningLetter(
     int warningId)
         {
@@ -169,6 +177,7 @@ namespace LaudaryMis.Controllers
                 "application/pdf",
                 document!.FileName);
         }
+        [SupervisorAllowed]
         public async Task<IActionResult> PreviewWarningLetter(int warningId)
         {
             if (!await CanSeeLetter(warningId)) return Forbid();
@@ -185,6 +194,7 @@ namespace LaudaryMis.Controllers
                 filePath,
                 "application/pdf");
         }
+        [SupervisorAllowed]
         public async Task<IActionResult> DownloadWarningLetter(
     int warningId)
         {

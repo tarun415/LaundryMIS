@@ -14,7 +14,7 @@ namespace LaudaryMis.Services.Interfaces
         Task<List<LinenType>> GetLinenTypes();
 
         Task<dynamic> GetEntryForDelivery(int id);
-        Task<IEnumerable<dynamic>> GetPendingEntries(int providerId);
+        Task<IEnumerable<dynamic>> GetPendingEntries(int providerId, int? hospitalId = null);
 
         Task<int> DeliverAsync(DeliveryVM model);
 
@@ -23,7 +23,7 @@ namespace LaudaryMis.Services.Interfaces
        Task<DailyEntryVM> GetDailyEntryByIdAsync(int id);
 
         Task<bool> DeleteAsync(int id);
-        Task<bool> IsEntryOwnedByProviderAsync(int entryId, int providerId);
+        Task<bool> IsEntryOwnedByProviderAsync(int entryId, int providerId, int? hospitalId = null);
 
 
     }

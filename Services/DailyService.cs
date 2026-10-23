@@ -51,9 +51,9 @@ namespace LaudaryMis.Services
             return await _repo.GetLinenTypes();
         }
 
-        public async Task<IEnumerable<dynamic>> GetPendingEntries(int providerId)
+        public async Task<IEnumerable<dynamic>> GetPendingEntries(int providerId, int? hospitalId = null)
         {
-            return await _repo.GetPendingEntries(providerId);
+            return await _repo.GetPendingEntries(providerId, hospitalId);
         }
 
         public async Task<dynamic> GetEntryForDelivery(int id)
@@ -61,9 +61,9 @@ namespace LaudaryMis.Services
             return await _repo.GetEntryWithItems(id);
         }
 
-        public async Task<bool> IsEntryOwnedByProviderAsync(int entryId, int providerId)
+        public async Task<bool> IsEntryOwnedByProviderAsync(int entryId, int providerId, int? hospitalId = null)
         {
-            return await _repo.IsEntryOwnedByProviderAsync(entryId, providerId);
+            return await _repo.IsEntryOwnedByProviderAsync(entryId, providerId, hospitalId);
         }
 
         public async Task<int> DeliverAsync(DeliveryVM model)

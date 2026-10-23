@@ -1,4 +1,7 @@
-﻿using LaudaryMis.Services;
+﻿using LaudaryMis.Helpers;
+using LaudaryMis.Infrastructure;
+using LaudaryMis.Models;
+using LaudaryMis.Services;
 using LaudaryMis.Services.Interfaces;
 using LaudaryMis.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -7,7 +10,10 @@ using System.Security.Claims;
 
 namespace LaudaryMis.Controllers
 {
-    [Authorize(Roles = "ServiceProvider")]
+    // The Service Provider's operations. A Supervisor login uses the same pages, limited to its
+    // own hospital (SupervisorHospitalId); the money and company pages live in other controllers.
+    [Authorize(Roles = "ServiceProvider,Supervisor")]
+    [SupervisorAllowed]
     public class ProviderController : Controller
     {
         private readonly IDailyService _service;
@@ -43,12 +49,25 @@ namespace LaudaryMis.Controllers
             return id;
         }
 
+        // Set for a Supervisor login: the one hospital it works on. Null for the Service Provider.
+        private int? SupervisorHospitalId => User.SupervisorHospitalId();
+
         private async Task<bool> OwnsEntry(int entryId) =>
-            await _service.IsEntryOwnedByProviderAsync(entryId, GetProviderId());
+            await _service.IsEntryOwnedByProviderAsync(entryId, GetProviderId(), SupervisorHospitalId);
+
+        // Hospitals with an active agreement (a Supervisor: only its own)
+        private async Task<List<Hospital>> MyHospitals() =>
+            (await _service.GetHospitalsByProvider(GetProviderId()))
+                .Where(h => SupervisorHospitalId == null || h.HospitalId == SupervisorHospitalId)
+                .ToList();
 
         //public IActionResult Dashboard() => View();
         public IActionResult Dashboard()
         {
+            ViewBag.IsSupervisor = User.IsSupervisor();
+            ViewBag.HospitalName = User.FindFirst("HospitalName")?.Value;
+            if (User.IsSupervisor() && Request.Query["denied"] == "1")
+                TempData["Error"] = "This page is not available for a Supervisor login.";
             return View();
         }
 
@@ -61,8 +80,12 @@ namespace LaudaryMis.Controllers
 
             vm.EntryDate = DateTime.Now;
 
-            vm.Hospitals = await _service.GetHospitalsByProvider(providerId);
+            vm.Hospitals = await MyHospitals();
             vm.Wards = await _service.GetWards();
+
+            // A Supervisor's own name is filled in (it can still change it)
+            if (User.IsSupervisor())
+                vm.Supervisor = User.Identity?.Name;
 
             // 🔥 ADD THIS LINE (MISSING)
             vm.LinenTypes = await _service.GetLinenTypes();
@@ -75,7 +98,7 @@ namespace LaudaryMis.Controllers
         {
             var providerId = GetProviderId();
 
-            var allowedHospitals = await _service.GetHospitalsByProvider(providerId);
+            var allowedHospitals = await MyHospitals();
 
             if (!allowedHospitals.Any(h => h.HospitalId == model.HospitalId))
                 return BadRequest("Invalid hospital selection");
@@ -115,11 +138,12 @@ namespace LaudaryMis.Controllers
 
         public async Task<IActionResult> DailyEntryList()
         {
-            var data = await _service.GetAllEntries(providerId: GetProviderId());
+            var data = await _service.GetAllEntries(SupervisorHospitalId, GetProviderId());
             return View(data);
         }
         public async Task<IActionResult> DailyEntryItems(int id)
         {
+            if (SupervisorHospitalId != null && !await OwnsEntry(id)) return Forbid();
             var data = await _service.GetAllItems(id, GetProviderId());
             return Json(data);
         }
@@ -128,7 +152,7 @@ namespace LaudaryMis.Controllers
         {
             var providerId = GetProviderId();
 
-            var data = await _service.GetPendingEntries(providerId);
+            var data = await _service.GetPendingEntries(providerId, SupervisorHospitalId);
 
             return View(data);
         }
@@ -162,7 +186,7 @@ namespace LaudaryMis.Controllers
         // Filter dropdown: only the hospitals this vendor has an active agreement with
         public async Task<IActionResult> GetHospitals()
         {
-            var data = await _service.GetHospitalsByProvider(GetProviderId());
+            var data = await MyHospitals();
             return Json(data.Select(h => new { id = h.HospitalId, name = h.HospitalName }));
         }
         public async Task<IActionResult> GetWards()
@@ -174,6 +198,7 @@ namespace LaudaryMis.Controllers
         [HttpGet]
         public async Task<IActionResult> SearchDailyEntries(string status, int? hospitalId, int? wardId, DateTime? date)
         {
+            if (SupervisorHospitalId != null) hospitalId = SupervisorHospitalId;
             var data = await _service.SearchDailyEntries(status, hospitalId, wardId, date, GetProviderId());
             return Json(data);
         }
@@ -182,6 +207,7 @@ namespace LaudaryMis.Controllers
         {
             if (!await OwnsEntry(id)) return Forbid();
             var data = await _service.GetDailyEntryByIdAsync(id);
+            data.Hospitals = await MyHospitals();
             return View("DailyEntry", data);
         }
 
@@ -214,6 +240,7 @@ namespace LaudaryMis.Controllers
 
             var data = (await _pkservice.GetPickupList())
                 .Where(x => x.ProviderId == providerId)
+                .Where(x => SupervisorHospitalId == null || x.HospitalId == SupervisorHospitalId)
                 .ToList();
             return View(data);
             // var providerId = GetProviderId();
@@ -246,6 +273,7 @@ namespace LaudaryMis.Controllers
 
             var data = (await _pkservice.SearchPickupList(status, null, wardId, date))
                 .Where(x => x.ProviderId == providerId)
+                .Where(x => SupervisorHospitalId == null || x.HospitalId == SupervisorHospitalId)
                 .ToList();
 
             return Json(data);
