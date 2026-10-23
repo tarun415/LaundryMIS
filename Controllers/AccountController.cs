@@ -1,4 +1,5 @@
 ﻿using LaudaryMis.Helpers;
+using LaudaryMis.Infrastructure;
 using LaudaryMis.Models;
 using LaudaryMis.Services.Interfaces;
 using LaudaryMis.ViewModels;
@@ -10,6 +11,7 @@ using System.Security.Claims;
 
 namespace LaudaryMis.Controllers
 {
+    [SupervisorAllowed]
     public class AccountController : Controller
     {
         private readonly IUserService _service;
@@ -17,11 +19,14 @@ namespace LaudaryMis.Controllers
         private readonly IActivationCodeService _activation;
         private readonly IContactService _contact;
         private readonly ICmsService _cms;
+        private readonly ISupervisorService _supervisors;
 
         public AccountController(IUserService service, LoginAttemptTracker attempts,
-            IActivationCodeService activation, IContactService contact, ICmsService cms)
+            IActivationCodeService activation, IContactService contact, ICmsService cms,
+            ISupervisorService supervisors)
         {
             _cms = cms;
+            _supervisors = supervisors;
             _service = service;
             _attempts = attempts;
             _activation = activation;
@@ -31,8 +36,8 @@ namespace LaudaryMis.Controllers
         [HttpGet]
         public IActionResult Login(int roleId = 0)
         {
-            // The home page links straight to the Hospital / Provider tab (?roleId=2 / 3)
-            return View(roleId is 2 or 3 or 4 ? new LoginVM { RoleId = roleId } : null);
+            // The home page links straight to the Hospital / Provider / CMS / Supervisor tab (?roleId=2..5)
+            return View(roleId is 2 or 3 or 4 or 5 ? new LoginVM { RoleId = roleId } : null);
         }
 
         [HttpPost]
@@ -53,6 +58,17 @@ namespace LaudaryMis.Controllers
                 }
             }
 
+            // A Supervisor signs in with its mobile number only (no email)
+            if (model.RoleId == 5)
+            {
+                loginId = ContactRules.NormalizeLoginId(model.LoginId, out var isEmail);
+                if (loginId == null || isEmail)
+                {
+                    ModelState.AddModelError("", "Enter the 10-digit mobile number your Service Provider registered for you.");
+                    return View(model);
+                }
+            }
+
             // CMS signs in by picking the district, then the hospital, and typing the password
             if (model.RoleId == 4 && (model.HospitalId is null or <= 0))
             {
@@ -67,6 +83,7 @@ namespace LaudaryMis.Controllers
                 2 => "hospital:" + loginId,
                 3 => "provider:" + loginId,
                 4 => "cms:" + model.HospitalId,
+                5 => "supervisor:" + loginId,
                 _ => "other"
             };
 
@@ -84,6 +101,7 @@ namespace LaudaryMis.Controllers
                 2 => await _service.LoginHospital(loginId!, model.Password),
                 3 => await _service.LoginProvider(loginId!, model.Password),
                 4 => await _service.LoginCms(model.HospitalId!.Value, model.Password),
+                5 => await _supervisors.LoginAsync(loginId!, model.Password),
                 _ => null
             };
 
@@ -280,7 +298,7 @@ namespace LaudaryMis.Controllers
         // database is fragile (casing / whitespace / stale values) and was
         // causing Hospital and Provider users to occasionally land on the
         // wrong dashboard. RoleId is authoritative here: 1 = Admin,
-        // 2 = Hospital, 3 = Provider.
+        // 2 = Hospital, 3 = Provider, 4 = CMS, 5 = Supervisor.
         private async Task<string> SignInUser(User user, int roleId)
         {
             var roleName = roleId switch
@@ -289,18 +307,27 @@ namespace LaudaryMis.Controllers
                 2 => "Hospital",
                 3 => "ServiceProvider",
                 4 => "CMS",
+                5 => "Supervisor",
                 _ => user.RoleName ?? ""
             };
+
+            // A Supervisor works for its Service Provider on one hospital
+            var hospitalId = roleId == 5 ? user.SupervisorHospitalId : user.HospitalId;
+            var providerId = roleId == 5 ? user.SupervisorProviderId : user.ProviderId;
 
             var claims = new List<Claim>
             {
                 new Claim(ClaimTypes.NameIdentifier, user.UserId.ToString()),
                 new Claim(ClaimTypes.Name, user.FullName ?? ""),
                 new Claim(ClaimTypes.Role, roleName),
-                new Claim("HospitalId", user.HospitalId?.ToString() ?? ""),
-                new Claim("ProviderId", user.ProviderId?.ToString() ?? ""),
+                new Claim("HospitalId", hospitalId?.ToString() ?? ""),
+                new Claim("ProviderId", providerId?.ToString() ?? ""),
                 new Claim("MustChangePassword", user.MustChangePassword ? "1" : "0")
             };
+
+            // Shown in the Supervisor's top bar
+            if (roleId == 5)
+                claims.Add(new Claim("HospitalName", user.SupervisorHospitalName ?? ""));
 
             var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
 
@@ -311,9 +338,9 @@ namespace LaudaryMis.Controllers
             return roleName;
         }
 
-        // The vendor's dashboard lives in ProviderController
+        // The vendor's (and its Supervisors') dashboard lives in ProviderController
         private static string DashboardController(string roleName) =>
-            roleName == "ServiceProvider" ? "Provider" : roleName;
+            roleName is "ServiceProvider" or "Supervisor" ? "Provider" : roleName;
 
         // CMS sign-in dropdowns: only districts / hospitals that have a CMS login
         [HttpGet]

@@ -160,11 +160,12 @@ SELECT CAST(SCOPE_IDENTITY() as int);
             var sql = @"SELECT ROW_NUMBER() OVER (ORDER BY de.Id DESC) AS RowNum, de.Id as EntryId, de.Status,de.Supervisor,de.IsInfected,de.CollectedBy,de.ReceivedBy,de.Remarks,de.Shift,de.EntryDate,de.DeliveredBy,ho.HospitalName,wr.WardName, STUFF((SELECT ', ' + di.LinenType FROM DailyEntryItems di WHERE di.EntryId = de.Id FOR XML PATH(''), TYPE).value('.', 'NVARCHAR(MAX)'), 1, 2, '') AS LinenTypeName, ISNULL(( SELECT SUM(di.DirtyCount)FROM DailyEntryItems di WHERE di.EntryId = de.Id ),0) AS TotalPickupQty,  ISNULL((  SELECT SUM(di.CleanCount)  FROM DailyEntryItems di WHERE di.EntryId = de.Id  ),0) AS CleanDeliveredQty,ISNULL((  SELECT SUM(di.DirtyCount)  FROM DailyEntryItems di   WHERE di.EntryId = de.Id ),0) - ISNULL((  SELECT SUM(di.CleanCount)  FROM DailyEntryItems di  WHERE di.EntryId = de.Id ),0) AS TotalPendingQty  FROM  DailyEntries de  left join tbl_Hospitals ho on de.HospitalId=ho.HospitalId  left join  tbl_Wards as wr on de.Ward=wr.WardId WHERE (@HospitalId IS NULL OR de.HospitalId = @HospitalId) AND (@ProviderId IS NULL OR de.ProviderId = @ProviderId) ORDER BY Id DESC";
             return (await _db.QueryAsync<DailyEntryListVM>(sql, new { HospitalId = hospitalId, ProviderId = providerId })).ToList();
         }
-        public async Task<bool> IsEntryOwnedByProviderAsync(int entryId, int providerId)
+        // hospitalId: set for a Supervisor, whose entries must also be of its own hospital
+        public async Task<bool> IsEntryOwnedByProviderAsync(int entryId, int providerId, int? hospitalId = null)
         {
             return await _db.ExecuteScalarAsync<bool>(
-                "SELECT CASE WHEN EXISTS (SELECT 1 FROM DailyEntries WHERE Id = @entryId AND ProviderId = @providerId) THEN 1 ELSE 0 END",
-                new { entryId, providerId });
+                "SELECT CASE WHEN EXISTS (SELECT 1 FROM DailyEntries WHERE Id = @entryId AND ProviderId = @providerId AND (@hospitalId IS NULL OR HospitalId = @hospitalId)) THEN 1 ELSE 0 END",
+                new { entryId, providerId, hospitalId });
         }
 
         public async Task<List<DailyEntryItemsVM>> GetAllItems(int id, int? providerId = null)
@@ -188,7 +189,7 @@ SELECT CAST(SCOPE_IDENTITY() as int);
             return data.ToList();
         }
 
-        public async Task<IEnumerable<dynamic>> GetPendingEntries(int providerId)
+        public async Task<IEnumerable<dynamic>> GetPendingEntries(int providerId, int? hospitalId = null)
         {
             return await _db.QueryAsync(@"
         SELECT 
@@ -199,7 +200,8 @@ SELECT CAST(SCOPE_IDENTITY() as int);
         FROM DailyEntries d
         JOIN tbl_Hospitals h ON d.HospitalId = h.HospitalId
         WHERE d.ProviderId = @ProviderId
-        AND d.Status IN ('Collected','Partial')", new { ProviderId = providerId });
+        AND (@HospitalId IS NULL OR d.HospitalId = @HospitalId)
+        AND d.Status IN ('Collected','Partial')", new { ProviderId = providerId, HospitalId = hospitalId });
         }
 
         public async Task<dynamic> GetEntryWithItems(int id)

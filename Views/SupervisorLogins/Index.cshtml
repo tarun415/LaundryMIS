@@ -1,0 +1,127 @@
+@model List<LaudaryMis.ViewModels.SupervisorLoginRow>
+
+@{
+    ViewBag.Title = "Supervisor Logins";
+    var withLogin = Model.Count(x => x.HasLogin);
+}
+
+<div class="page-header">
+    <div class="ph-icon"><i class="fa-solid fa-user-tie"></i></div>
+    <div class="ph-text">
+        <h1>Supervisor Logins</h1>
+        <p class="ph-sub">One Supervisor login per hospital with an active agreement &middot; @withLogin of @Model.Count have a login</p>
+    </div>
+</div>
+
+<partial name="_Alerts" />
+
+<div class="card">
+    <div class="card-body">
+        <div class="alert alert-info">
+            <i class="fa-solid fa-circle-info"></i>
+            <span>The Supervisor signs in with <strong>Login as: Supervisor</strong>, the mobile number and the password you set.
+                  The Supervisor works on that hospital only: pickups, delivery challans, daily entries, delivery reports,
+                  WPR status and warning letters. Bills, invoices, payments, disputes and your profile stay closed to the Supervisor.</span>
+        </div>
+
+        @if (Model.Count == 0)
+        {
+            <div class="alert alert-warning mb-0">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+                <span>Your firm has no active agreement with any hospital yet, so no Supervisor login can be created.</span>
+            </div>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table id="supTable" class="table table-hover align-middle w-100">
+                    <thead>
+                        <tr>
+                            <th data-priority="3">District</th>
+                            <th data-priority="1">Hospital</th>
+                            <th data-priority="2">Supervisor</th>
+                            <th data-priority="3">Mobile</th>
+                            <th data-priority="2">Login</th>
+                            <th data-priority="1" class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Model)
+                        {
+                            <tr>
+                                <td>@r.DistrictName</td>
+                                <td class="fw-semibold">@r.HospitalName</td>
+                                <td>@(r.SupervisorName ?? "-")</td>
+                                <td>@(r.Mobile ?? "-")</td>
+                                <td>
+                                    @if (!r.HasLogin)
+                                    {
+                                        <span class="badge badge-navy">No login</span>
+                                    }
+                                    else if (!r.IsActive)
+                                    {
+                                        <span class="badge badge-danger">Disabled</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-ok">Active</span>
+                                    }
+                                </td>
+                                <td class="text-end">
+                                    <div class="action-group justify-content-end">
+                                        @if (!r.HasLogin)
+                                        {
+                                            <a asp-action="Edit" asp-route-hospitalId="@r.HospitalId" class="btn btn-sm btn-primary">
+                                                <i class="fa-solid fa-user-plus"></i> Create login
+                                            </a>
+                                        }
+                                        else
+                                        {
+                                            <a asp-action="Edit" asp-route-hospitalId="@r.HospitalId" class="btn btn-sm btn-light">
+                                                <i class="fa-solid fa-pen"></i> Edit / Change password
+                                            </a>
+                                            <form asp-action="ToggleStatus" method="post" class="d-inline sup-toggle"
+                                                  data-name="@r.SupervisorName" data-hospital="@r.HospitalName" data-disable="@(r.IsActive ? "1" : "0")">
+                                                <input type="hidden" name="hospitalId" value="@r.HospitalId" />
+                                                <button type="submit" class="btn btn-sm @(r.IsActive ? "btn-outline-danger" : "btn-outline-success")">
+                                                    <i class="fa-solid @(r.IsActive ? "fa-ban" : "fa-circle-check")"></i> @(r.IsActive ? "Disable" : "Enable")
+                                                </button>
+                                            </form>
+                                        }
+                                    </div>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(function () {
+            if ($('#supTable').length) LMIS.initTable('#supTable', { exportTitle: 'Supervisor Logins' });
+
+            $(document).on('submit', '.sup-toggle', function (e) {
+                var form = this;
+                if (form.dataset.confirmed === '1') return;
+                e.preventDefault();
+                var disable = form.dataset.disable === '1';
+                LMIS.confirm({
+                    title: disable ? 'Disable this Supervisor login?' : 'Enable this Supervisor login?',
+                    text: disable
+                        ? (form.dataset.name || 'The Supervisor') + ' of ' + form.dataset.hospital + ' is signed out and cannot sign in until you enable the login again.'
+                        : (form.dataset.name || 'The Supervisor') + ' of ' + form.dataset.hospital + ' can sign in again.',
+                    confirmText: disable ? 'Yes, disable' : 'Yes, enable',
+                    danger: disable
+                }).then(function (ok) {
+                    if (!ok) return;
+                    form.dataset.confirmed = '1';
+                    form.submit();
+                });
+            });
+        });
+    </script>
+}

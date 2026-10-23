@@ -1,4 +1,4 @@
-@using LaudaryMis.Models
+﻿@using LaudaryMis.Models
 @{
     ViewData["Title"] = "Provider Dashboard";
     Layout = "~/Views/Shared/_Layout.cshtml";
@@ -7,15 +7,21 @@
     int month = ViewBag.CurrentMonth != null ? (int)ViewBag.CurrentMonth : DateTime.Now.Month;
     int year = ViewBag.CurrentYear != null ? (int)ViewBag.CurrentYear : DateTime.Now.Year;
     string mName = ViewBag.MonthName as string ?? DateTime.Now.ToString("MMMM yyyy");
+
+    // A Supervisor login sees its own hospital only and no bills / disputes
+    bool isSupervisor = ViewBag.IsSupervisor == true;
+    if (isSupervisor) { ViewData["Title"] = "Supervisor Dashboard"; }
 }
 
 <div class="page-header">
     <div class="ph-icon"><i class="fa-solid fa-truck-fast"></i></div>
     <div class="ph-text">
-        <h1>Provider Dashboard</h1>
-        <p class="ph-sub">Laundry Service Management</p>
+        <h1>@(isSupervisor ? "Supervisor Dashboard" : "Provider Dashboard")</h1>
+        <p class="ph-sub">@(isSupervisor ? "Supervisor Portal · " + ViewBag.HospitalName : "Laundry Service Management")</p>
     </div>
 </div>
+
+<partial name="_Alerts" />
 
 <!-- Quick Links -->
 <div class="row g-3">
@@ -50,6 +56,8 @@
         </a>
     </div>
 
+    @if (!isSupervisor)
+    {
     <div class="col-6 col-xl-3">
         <a asp-controller="Bill" asp-action="MyBills" class="stat-card is-ok h-100 text-decoration-none">
             <div class="card-icon"><i class="fa-solid fa-file-invoice"></i></div>
@@ -59,6 +67,7 @@
             </div>
         </a>
     </div>
+    }
 
     <div class="col-6 col-xl-3">
         <a asp-controller="Bill" asp-action="WprStatus" class="stat-card is-navy h-100 text-decoration-none">
@@ -70,6 +79,8 @@
         </a>
     </div>
 
+    @if (!isSupervisor)
+    {
     <div class="col-6 col-xl-3">
         <a asp-controller="Dispute" asp-action="Raise" class="stat-card is-warn h-100 text-decoration-none">
             <div class="card-icon"><i class="fa-solid fa-scale-balanced"></i></div>
@@ -79,6 +90,7 @@
             </div>
         </a>
     </div>
+    }
 
 </div>
 

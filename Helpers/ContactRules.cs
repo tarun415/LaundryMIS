@@ -140,14 +140,22 @@ namespace LaudaryMis.Helpers
                 return s.ToLowerInvariant();
             }
 
-            if (s.Any(ch => !(char.IsDigit(ch) || ch is ' ' or '-' or '+'))) return null;
+            // A placeholder number (0000000000 is stored on several old records) can never sign in
+            var digits = MobileDigits(s);
+            return digits != null && MobileProblem(digits) == null ? digits : null;
+        }
+
+        // A typed mobile number as 10 digits: spaces, dashes and a leading +91 / 0 are removed.
+        // Returns null when it is not a mobile number at all (it is not judged here, see MobileProblem).
+        public static string? MobileDigits(string? input)
+        {
+            var s = (input ?? "").Trim();
+            if (s.Length == 0 || s.Length > 20 || s.Any(ch => !(char.IsDigit(ch) || ch is ' ' or '-' or '+'))) return null;
 
             var digits = new string(s.Where(char.IsDigit).ToArray());
             if (digits.Length == 12 && digits.StartsWith("91")) digits = digits[2..];      // +91 98765 43210
             else if (digits.Length == 11 && digits.StartsWith('0')) digits = digits[1..];  // 098765 43210
-
-            // A placeholder number (0000000000 is stored on several old records) can never sign in
-            return MobileProblem(digits) == null ? digits : null;
+            return digits;
         }
     }
 }

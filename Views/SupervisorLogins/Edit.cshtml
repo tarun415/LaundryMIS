@@ -1,0 +1,69 @@
+@model LaudaryMis.ViewModels.SupervisorLoginVM
+
+@{
+    ViewBag.Title = Model.IsNew ? "Create Supervisor Login" : "Edit Supervisor Login";
+}
+
+<div class="page-header">
+    <div class="ph-icon"><i class="fa-solid fa-user-tie"></i></div>
+    <div class="ph-text">
+        <h1>@ViewBag.Title</h1>
+        <p class="ph-sub">@Model.HospitalName</p>
+    </div>
+</div>
+
+<partial name="_Alerts" />
+
+<div class="row">
+    <div class="col-12 col-md-8 col-xl-6">
+        <div class="card">
+            <div class="card-body">
+
+                @if (!ViewData.ModelState.IsValid)
+                {
+                    <div class="alert alert-danger">
+                        <i class="fa-solid fa-circle-exclamation"></i>
+                        <span>@Html.ValidationSummary(false, "", new { @class = "d-inline" })</span>
+                    </div>
+                }
+
+                <form method="post" asp-action="Edit" autocomplete="off">
+                    <input type="hidden" asp-for="HospitalId" />
+
+                    <div class="mb-3">
+                        <label class="form-label" asp-for="FullName">Supervisor name</label>
+                        <input class="form-control" asp-for="FullName" maxlength="150" placeholder="Full name" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" asp-for="Mobile">Mobile number</label>
+                        <input class="form-control" asp-for="Mobile" inputmode="numeric" maxlength="15" placeholder="10-digit mobile number" />
+                        <div class="form-text">The Supervisor signs in with this number. It cannot be a number another login, hospital or firm already uses.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" asp-for="Password">@(Model.IsNew ? "Password" : "New password")</label>
+                        <input class="form-control" asp-for="Password" autocomplete="new-password" />
+                        <div class="form-text">
+                            At least 8 characters with a letter and a digit.
+                            @if (!Model.IsNew) { <text>Leave blank to keep the current password.</text> }
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label" asp-for="ConfirmPassword">Confirm password</label>
+                        <input class="form-control" asp-for="ConfirmPassword" autocomplete="new-password" />
+                    </div>
+
+                    <div class="d-flex justify-content-end flex-wrap gap-2 pt-3 border-top">
+                        <a asp-action="Index" class="btn btn-light">Cancel</a>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fa-solid fa-floppy-disk"></i> @(Model.IsNew ? "Create login" : "Save changes")
+                        </button>
+                    </div>
+                </form>
+
+            </div>
+        </div>
+    </div>
+</div>
