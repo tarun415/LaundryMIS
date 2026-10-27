@@ -78,9 +78,7 @@
                     } else {
                         LMIS.alert('Delete failed', res.message || 'Please try again.', 'error');
                     }
-                }).fail(function () {
-                    LMIS.alert('Delete failed', 'Could not reach the server.', 'error');
-                });
+                }).fail(ajaxFail('Delete failed'));
             });
         }
     </script>

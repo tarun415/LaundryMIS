@@ -232,9 +232,12 @@
 
         });
 
+        var calculationRequest = 0;   // typing fast sends several requests; only the last answer is shown
+
         function CalculatePayment() {
 
             var bedOccupancy = $("#BedOccupancy").val();
+            var mine = ++calculationRequest;
 
             if (bedOccupancy === "" || parseInt(bedOccupancy, 10) <= 0) {
                 ClearCalculation();
@@ -253,6 +256,7 @@
                 },
 
                 success: function (response) {
+                    if (mine !== calculationRequest) return;
                     $("#MonthlyBill").val(response.monthlyBill);
                     $("#AverageScore").val(response.averageScore);
                     $("#PaymentPercentage").val(response.paymentPercentage);
@@ -265,8 +269,9 @@
                     $("#NetPayable").val(response.netPayable);
                 },
 
-                error: function () {
-                    LMIS.alert("Calculation failed", "Unable to calculate the payment.", "error");
+                error: function (xhr, textStatus) {
+                    if (mine !== calculationRequest) return;
+                    LMIS.alert("Calculation failed", ajaxFailMessage(xhr, textStatus) + " Change a value to calculate again.", "error");
                     ClearCalculation();
                 }
             });

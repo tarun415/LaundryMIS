@@ -124,15 +124,24 @@
             // Populate districts, preserving the current selection on edit
             var selectedDistrictId = '@Model?.DistrictId';
 
-            $.get('/Admin/GetDistricts', { stateId: 34 }, function (data) {
-                var $ddl = $('#DistrictId');
-                $ddl.html('<option value="">Select District</option>');
+            function loadDistricts() {
+                var ddl = document.getElementById('DistrictId');
+                setSelectMessage(ddl, 'Loading districts…');
+                $.get('/Admin/GetDistricts', { stateId: 34 }, function (data) {
+                    var $ddl = $('#DistrictId');
+                    $ddl.html('<option value="">Select District</option>');
+                    selectLoaded(ddl);
 
-                $.each(data, function (i, item) {
-                    var selected = item.districtId == selectedDistrictId ? 'selected' : '';
-                    $ddl.append('<option value="' + item.districtId + '" ' + selected + '>' + item.districtName + '</option>');
+                    $.each(data, function (i, item) {
+                        var opt = new Option(item.districtName, item.districtId);
+                        if (item.districtId == selectedDistrictId) opt.selected = true;
+                        $ddl.append(opt);
+                    });
+                }).fail(function (xhr, textStatus) {
+                    selectLoadFailed(ddl, ajaxFailMessage(xhr, textStatus), loadDistricts);
                 });
-            });
+            }
+            loadDistricts();
 
             $('#hospitalForm').on('submit', function (e) {
 

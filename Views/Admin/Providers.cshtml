@@ -118,9 +118,7 @@
                 $.post('/Admin/ApproveProvider', { id: id }, function (res) {
                     if (res.success) { LMIS.toast(res.message); setTimeout(function () { location.reload(); }, 600); }
                     else LMIS.alert('Approval failed', res.message || 'Please try again.', 'error');
-                }).fail(function () {
-                    LMIS.alert('Approval failed', 'Could not reach the server.', 'error');
-                });
+                }).fail(ajaxFail('Approval failed'));
             });
         }
 
@@ -141,9 +139,7 @@
                 $.post('/Admin/RejectProvider', { id: id, remarks: r.value }, function (res) {
                     if (res.success) { LMIS.toast(res.message); setTimeout(function () { location.reload(); }, 600); }
                     else LMIS.alert('Rejection failed', res.message || 'Please try again.', 'error');
-                }).fail(function () {
-                    LMIS.alert('Rejection failed', 'Could not reach the server.', 'error');
-                });
+                }).fail(ajaxFail('Rejection failed'));
             });
         }
 
@@ -162,9 +158,7 @@
                     } else {
                         LMIS.alert('Delete failed', res.message || 'Please try again.', 'error');
                     }
-                }).fail(function () {
-                    LMIS.alert('Delete failed', 'Could not reach the server.', 'error');
-                });
+                }).fail(ajaxFail('Delete failed'));
             });
         }
     </script>

@@ -193,29 +193,24 @@
             };
 
             var btn = document.getElementById("btnSaveDelivery");
+            var label = btn.innerHTML;
             btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Saving…';
 
             try {
-                const response = await fetch('/Provider/DeliveryChallan', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': window.CSRF_TOKEN },
-                    body: JSON.stringify(model)
-                });
+                const result = await fetchJson('/Provider/DeliveryChallan', { method: 'POST', json: model });
 
-                const result = await response.json();
-
-                if (result.success) {
+                if (result && result.success) {
                     LMIS.toast("Delivery saved successfully");
                     setTimeout(function () { window.location.href = '/Provider/AcceptPickup'; }, 700);
-                } else {
-                    btn.disabled = false;
-                    LMIS.alert("Save failed", result.message || "Please try again.", "error");
+                    return;
                 }
+                LMIS.alert("Save failed", (result && result.message) || "Please try again.", "error");
             } catch (ex) {
-                btn.disabled = false;
-                console.error(ex);
-                LMIS.alert("Save failed", "An error occurred while saving the delivery.", "error");
+                LMIS.alert("Save failed", ex.message, "error");
             }
+            btn.disabled = false;
+            btn.innerHTML = label;
         }
 
     </script>

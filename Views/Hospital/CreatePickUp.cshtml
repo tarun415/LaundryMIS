@@ -298,10 +298,9 @@
                     }
                 },
 
-                error: function (xhr) {
+                error: function (xhr, textStatus) {
                     $btn.prop("disabled", false);
-                    console.error(xhr.responseText);
-                    LMIS.alert("Save failed", "An error occurred while saving.", "error");
+                    LMIS.alert("Save failed", ajaxFailMessage(xhr, textStatus), "error");
                 }
             });
         }

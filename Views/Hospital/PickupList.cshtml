@@ -242,13 +242,21 @@
             });
 
             // Ward filter options
-            $.get('/Common/GetWards', function (data) {
-                var html = '<option value="">All</option>';
-                data.forEach(function (x) {
-                    html += '<option value="' + LMIS.esc(x.id) + '">' + LMIS.esc(x.name) + '</option>';
+            function loadWards() {
+                var ddl = document.getElementById('filterWard');
+                setSelectMessage(ddl, 'Loading wards…');
+                $.get('/Common/GetWards', function (data) {
+                    var html = '<option value="">All</option>';
+                    data.forEach(function (x) {
+                        html += '<option value="' + LMIS.esc(x.id) + '">' + LMIS.esc(x.name) + '</option>';
+                    });
+                    $('#filterWard').html(html);
+                    selectLoaded(ddl);
+                }).fail(function (xhr, textStatus) {
+                    selectLoadFailed(ddl, ajaxFailMessage(xhr, textStatus), loadWards);
                 });
-                $('#filterWard').html(html);
-            });
+            }
+            loadWards();
 
             // Expand / collapse detail row
             $('#pickupTable tbody').on('click', '.details-control', function () {
@@ -260,7 +268,7 @@
                 var id = $control.data('id');
                 var status = $control.data('status');
 
-                if (row.child.isShown()) {
+                if (childRowOpen(row, tr)) {
                     row.child.hide();
                     tr.removeClass('shown');
                     return;
@@ -274,14 +282,18 @@
             });
 
             // Search
+            var searchRequest = 0;   // only the search clicked last fills the table
             $('#btnSearch').on('click', function () {
 
+                var mine = ++searchRequest;
+                var $btn = $(this).prop('disabled', true);
                 $.get('/Hospital/SearchPickupList', {
                     status: $('#filterStatus').val(),
                     wardId: $('#filterWard').val(),
                     date: $('#filterDate').val()
                 }, function (res) {
 
+                    if (mine !== searchRequest) return;
                     table.clear();
 
                     res.forEach(function (item) {
@@ -346,8 +358,11 @@
 
                     table.draw();
 
-                }).fail(function () {
-                    LMIS.alert('Search failed', 'Could not load pickup entries.', 'error');
+                }).fail(function (xhr, textStatus) {
+                    if (mine !== searchRequest) return;
+                    LMIS.alert('Search failed', ajaxFailMessage(xhr, textStatus), 'error');
+                }).always(function () {
+                    $btn.prop('disabled', false);
                 });
 
             });
@@ -383,7 +398,7 @@
                     } else {
                         LMIS.alert('Delete failed', res.message || 'Please try again.', 'error');
                     }
-                });
+                }).fail(ajaxFail('Delete failed'));
             });
         }
 
@@ -405,22 +420,16 @@
                     } else {
                         LMIS.alert('Error', res.message, 'error');
                     }
-                });
+                }).fail(ajaxFail('Could not accept the delivery'));
             });
         }
 
         function loadPickupItems(pickupId, row, tr) {
-            $.get('/Hospital/PickupItems/' + pickupId, function (data) {
-                row.child(formatPickupItems(data)).show();
-                tr.addClass('shown');
-            });
+            loadChildRow(row, tr, function () { return $.get('/Hospital/PickupItems/' + pickupId); }, formatPickupItems);
         }
 
         function loadDeliveryHistory(pickupId, row, tr) {
-            $.get('/Hospital/GetPickupDeliveryHistory/' + pickupId, function (data) {
-                row.child(formatDeliveryHistory(data)).show();
-                tr.addClass('shown');
-            });
+            loadChildRow(row, tr, function () { return $.get('/Hospital/GetPickupDeliveryHistory/' + pickupId); }, formatDeliveryHistory);
         }
 
         function formatPickupItems(items) {
@@ -549,7 +558,7 @@
                 } else {
                     LMIS.alert('Error', res.message, 'error');
                 }
-            });
+            }).fail(ajaxFail('Could not verify the deliveries'));
         }
 
         // Delivery line-item detail
@@ -587,7 +596,7 @@
 
                 $('#deliveryDetailContainer').html(html);
                 $('#deliveryDetailModal').modal('show');
-            });
+            }).fail(ajaxFail('Could not load the delivery'));
 
         });
 

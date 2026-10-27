@@ -230,13 +230,30 @@
         })();
     </script>
 
+    <script src="~/js/fetch-json.js" asp-append-version="true"></script>
     <script>
-        let districtLoaded = false;
-        let providerLoaded = false;
+        let districtLoaded = false, districtLoading = false;
+        let providerLoaded = false, providerLoading = false;
+        let hospitalRequest = 0;
+
+        // The first option's own text ("Select ..."), kept while it shows "Loading…" or an error
+        function placeholder(ddl) {
+            if (!ddl.dataset.placeholder) ddl.dataset.placeholder = ddl.options[0] ? ddl.options[0].text : "";
+            return ddl.dataset.placeholder;
+        }
+
+        function loading(ddl, text) {
+            placeholder(ddl);
+            setSelectMessage(ddl, text);
+        }
 
         // Names come from the database, so options are built with text (never innerHTML).
         function fill(ddl, items, selected, emptyText) {
+            const first = placeholder(ddl);
             ddl.length = 1;
+            ddl.options[0].text = first;
+            ddl.options[0].value = "";
+            selectLoaded(ddl);
             items.forEach(i => {
                 const opt = new Option(i.name, i.id);
                 if (String(i.id) === String(selected)) opt.selected = true;
@@ -270,42 +287,54 @@
         });
 
         function loadDistricts() {
-            if (districtLoaded) return;
+            if (districtLoaded || districtLoading) return;
             const ddl = document.getElementById("DistrictId");
             const selected = ddl.dataset.selected;
 
-            fetch('/User/GetDistricts')
-                .then(res => res.json())
+            districtLoading = true;
+            loading(ddl, "Loading districts…");
+            fetchJson('/User/GetDistricts')
                 .then(data => {
                     fill(ddl, data.map(d => ({ id: d.districtId, name: d.districtName })), selected);
                     districtLoaded = true;
                     if (selected) loadHospitals(selected);
-                });
+                })
+                .catch(err => selectLoadFailed(ddl, err.message, loadDistricts))
+                .finally(() => { districtLoading = false; });
         }
 
         function loadHospitals(districtId) {
             const ddl = document.getElementById("HospitalId");
-            ddl.length = 1;
+            const request = ++hospitalRequest;   // only the district chosen last counts
+            fill(ddl, [], null);
             if (!districtId) return;
             const selected = ddl.dataset.selected;
 
-            fetch('/Account/UnclaimedHospitals?districtId=' + encodeURIComponent(districtId))
-                .then(res => res.json())
-                .then(data => fill(ddl, data.map(h => ({ id: h.id, name: h.name })), selected,
-                                   'No hospital left in this district'));
+            loading(ddl, "Loading hospitals…");
+            fetchJson('/Account/UnclaimedHospitals?districtId=' + encodeURIComponent(districtId))
+                .then(data => {
+                    if (request !== hospitalRequest) return;
+                    fill(ddl, data.map(h => ({ id: h.id, name: h.name })), selected, 'No hospital left in this district');
+                })
+                .catch(err => {
+                    if (request !== hospitalRequest) return;
+                    selectLoadFailed(ddl, err.message, () => loadHospitals(districtId));
+                });
         }
 
         function loadProviders() {
-            if (providerLoaded) return;
+            if (providerLoaded || providerLoading) return;
             const ddl = document.getElementById("ProviderId");
 
-            fetch('/Account/UnclaimedProviders')
-                .then(res => res.json())
+            providerLoading = true;
+            loading(ddl, "Loading firms…");
+            fetchJson('/Account/UnclaimedProviders')
                 .then(data => {
-                    fill(ddl, data.map(p => ({ id: p.id, name: p.name })), ddl.dataset.selected,
-                         'No firm left');
+                    fill(ddl, data.map(p => ({ id: p.id, name: p.name })), ddl.dataset.selected, 'No firm left');
                     providerLoaded = true;
-                });
+                })
+                .catch(err => selectLoadFailed(ddl, err.message, loadProviders))
+                .finally(() => { providerLoading = false; });
         }
 
         if (document.getElementById("RoleId").value == "2") loadDistricts(); else loadProviders();

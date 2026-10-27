@@ -426,6 +426,7 @@
             window.addEventListener("resize", fit);
         })();
     </script>
+    <script src="~/js/fetch-json.js" asp-append-version="true"></script>
     <script>
         (function () {
             var menu = document.getElementById("hpMenu");
@@ -490,7 +491,13 @@
             var district = document.getElementById("hpDistrict");
             var hospital = document.getElementById("hpHospital");
             var err = document.getElementById("hpLoginErr");
-            var cmsLoaded = false;
+            var cmsLoaded = false, cmsLoading = false, hospitalRequest = 0;
+
+            // A list that fails to load says so in the login box; clicking the dropdown tries again
+            function showLoadError(message) {
+                err.textContent = message;
+                err.hidden = false;
+            }
 
             function fill(sel, items, placeholder) {
                 sel.innerHTML = "";
@@ -504,20 +511,44 @@
                 });
             }
             function loadCmsDistricts() {
-                if (cmsLoaded) return;
-                fetch("/Account/CmsDistricts", { credentials: "same-origin" })
-                    .then(function (r) { return r.json(); })
+                if (cmsLoaded || cmsLoading) return;
+                cmsLoading = true;
+                setSelectMessage(district, "Loading districts…");
+                fetchJson("/Account/CmsDistricts")
                     .then(function (items) {
                         cmsLoaded = true;
+                        err.hidden = true;
                         fill(district, items, items.length ? "Select district" : "No CMS accounts yet");
+                    })
+                    .catch(function (e) {
+                        setSelectMessage(district, "Could not load districts (click to try again)");
+                        showLoadError(e.message);
+                        district.addEventListener("focus", loadCmsDistricts, { once: true });
+                    })
+                    .finally(function () { cmsLoading = false; });
+            }
+            function loadHospitals() {
+                if (!district.value) { fill(hospital, [], "Select the district first"); hospital.disabled = true; return; }
+                // Only the answer for the district chosen last is used
+                var request = ++hospitalRequest;
+                setSelectMessage(hospital, "Loading hospitals…");
+                hospital.disabled = true;
+                fetchJson("/Account/CmsHospitals?districtId=" + encodeURIComponent(district.value))
+                    .then(function (items) {
+                        if (request !== hospitalRequest) return;
+                        err.hidden = true;
+                        fill(hospital, items, "Select hospital");
+                        hospital.disabled = false;
+                    })
+                    .catch(function (e) {
+                        if (request !== hospitalRequest) return;
+                        setSelectMessage(hospital, "Could not load hospitals (click to try again)");
+                        showLoadError(e.message);
+                        hospital.disabled = false;
+                        hospital.addEventListener("focus", loadHospitals, { once: true });
                     });
             }
-            district.addEventListener("change", function () {
-                if (!district.value) { fill(hospital, [], "Select the district first"); hospital.disabled = true; return; }
-                fetch("/Account/CmsHospitals?districtId=" + encodeURIComponent(district.value), { credentials: "same-origin" })
-                    .then(function (r) { return r.json(); })
-                    .then(function (items) { fill(hospital, items, "Select hospital"); hospital.disabled = false; });
-            });
+            district.addEventListener("change", loadHospitals);
             function showFields() {
                 var v = role.value;
                 userWrap.hidden = v !== "1";

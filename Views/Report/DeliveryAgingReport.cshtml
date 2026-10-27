@@ -251,18 +251,13 @@
                 var row = table.row(tr);
                 var pickupId = $(this).data('id');
 
-                if (row.child.isShown()) {
+                if (childRowOpen(row, tr)) {
                     row.child.hide();
                     tr.removeClass('shown');
                     return;
                 }
 
-                $.get('/Report/GetDeliveryAgingItems/' + pickupId, function (result) {
-                    row.child(formatChild(result)).show();
-                    tr.addClass('shown');
-                }).fail(function () {
-                    LMIS.alert('Could not load details', 'Unable to load linen details.', 'error');
-                });
+                loadChildRow(row, tr, function () { return $.get('/Report/GetDeliveryAgingItems/' + pickupId); }, formatChild);
 
             });
 
