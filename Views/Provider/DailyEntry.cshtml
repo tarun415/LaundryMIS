@@ -294,10 +294,13 @@
                     }
                 },
 
-                error: function (xhr) {
+                error: function (xhr, textStatus) {
                     $btn.prop("disabled", false);
-                    console.error(xhr.responseText);
-                    LMIS.alert("Save failed", "An error occurred while saving.", "error");
+                    // Save answers 400 with a plain sentence ("No dirty linen entered" ...)
+                    var text = xhr.status === 400 && xhr.responseText && xhr.responseText.length < 200
+                        && (xhr.getResponseHeader("Content-Type") || "").indexOf("text/plain") >= 0
+                        ? xhr.responseText : ajaxFailMessage(xhr, textStatus);
+                    LMIS.alert("Save failed", text, "error");
                 }
             });
         }

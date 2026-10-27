@@ -171,13 +171,21 @@
             });
 
             // Ward filter options
-            $.get('/Common/GetWards', function (data) {
-                var html = '<option value="">All</option>';
-                data.forEach(function (x) {
-                    html += '<option value="' + LMIS.esc(x.id) + '">' + LMIS.esc(x.name) + '</option>';
+            function loadWards() {
+                var ddl = document.getElementById('filterWard');
+                setSelectMessage(ddl, 'Loading wards…');
+                $.get('/Common/GetWards', function (data) {
+                    var html = '<option value="">All</option>';
+                    data.forEach(function (x) {
+                        html += '<option value="' + LMIS.esc(x.id) + '">' + LMIS.esc(x.name) + '</option>';
+                    });
+                    $('#filterWard').html(html);
+                    selectLoaded(ddl);
+                }).fail(function (xhr, textStatus) {
+                    selectLoadFailed(ddl, ajaxFailMessage(xhr, textStatus), loadWards);
                 });
-                $('#filterWard').html(html);
-            });
+            }
+            loadWards();
 
             // Expand / collapse linen detail
             $('#pickupTable tbody').on('click', '.details-control', function () {
@@ -186,27 +194,28 @@
                 var row = table.row(tr);
                 var id = $(this).data('id');
 
-                if (row.child.isShown()) {
+                if (childRowOpen(row, tr)) {
                     row.child.hide();
                     tr.removeClass('shown');
                     return;
                 }
 
-                $.get('/Provider/PickupItems/' + id, function (data) {
-                    row.child(formatItems(data)).show();
-                    tr.addClass('shown');
-                });
+                loadChildRow(row, tr, function () { return $.get('/Provider/PickupItems/' + id); }, formatItems);
             });
 
             // Search
+            var searchRequest = 0;   // only the search clicked last fills the table
             $('#btnSearch').on('click', function () {
 
+                var mine = ++searchRequest;
+                var $btn = $(this).prop('disabled', true);
                 $.get('/Provider/SearchPickupList', {
                     status: $('#filterStatus').val(),
                     wardId: $('#filterWard').val(),
                     date: $('#filterDate').val()
                 }, function (res) {
 
+                    if (mine !== searchRequest) return;
                     table.clear();
 
                     res.forEach(function (item) {
@@ -252,8 +261,11 @@
 
                     table.draw();
 
-                }).fail(function () {
-                    LMIS.alert('Search failed', 'Could not load pickup entries.', 'error');
+                }).fail(function (xhr, textStatus) {
+                    if (mine !== searchRequest) return;
+                    LMIS.alert('Search failed', ajaxFailMessage(xhr, textStatus), 'error');
+                }).always(function () {
+                    $btn.prop('disabled', false);
                 });
 
             });
@@ -317,9 +329,7 @@
                     } else {
                         LMIS.alert('Could not accept', res.message || 'Please try again.', 'error');
                     }
-                }).fail(function () {
-                    LMIS.alert('Could not accept', 'An error occurred while accepting the pickup.', 'error');
-                });
+                }).fail(ajaxFail('Could not accept'));
             });
         }
 

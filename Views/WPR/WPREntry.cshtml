@@ -240,9 +240,7 @@
         async function fetchAgreementProviderDetails(agreementId) {
             if (!agreementId) return null;
             try {
-                const resp = await fetch(`/api/agreement/${agreementId}`);
-                if (!resp.ok) return null;
-                const agreement = await resp.json();
+                const agreement = await fetchJson(`/api/agreement/${agreementId}`);
                 if (!agreement) return null;
 
                 const providerEl = document.getElementById("providerIdHidden");
@@ -265,7 +263,8 @@
 
                 return agreement;
             } catch (ex) {
-                console.error("fetchAgreementProviderDetails:", ex);
+                // The hospital / provider ids come from here, so the WPR cannot be saved without them
+                LMIS.alert("Could not load the agreement", ex.message + " Reload the page to try again.", "error");
                 return null;
             }
         }
@@ -416,6 +415,8 @@
             return true;
         }
 
+        var performanceRequest = 0;   // only the week / month chosen last counts
+
         function loadWeeklyPerformance() {
 
             const agreementId = $("#AgreementId").val();
@@ -428,6 +429,8 @@
                 return;
             }
 
+            var mine = ++performanceRequest;
+            $("#kpiRows").html('<div class="text-muted p-3"><i class="fa-solid fa-circle-notch fa-spin"></i> Loading scores…</div>');
             $.get("/WPR/GetWeeklyPerformanceData", {
                 agreementId: agreementId,
                 hospitalId: hospitalId,
@@ -435,9 +438,13 @@
                 month: month,
                 year: year
             }, function (res) {
+                if (mine !== performanceRequest) return;
                 buildPerformanceTable(res && res.data ? res.data : []);
-            }).fail(function () {
-                console.warn("GetWeeklyPerformanceData failed");
+            }).fail(function (xhr, textStatus) {
+                if (mine !== performanceRequest) return;
+                $("#kpiRows").html('<div class="alert alert-danger m-2"><i class="fa-solid fa-circle-exclamation"></i> <span></span> '
+                    + '<button type="button" class="btn btn-sm btn-light ms-2" onclick="loadWeeklyPerformance()">Try again</button></div>');
+                $("#kpiRows .alert span").text(ajaxFailMessage(xhr, textStatus));
             });
         }
 

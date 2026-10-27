@@ -100,15 +100,21 @@
             var submit = document.getElementById('submitBtn');
             if (!hospital) return;
 
+            var request = 0;   // only the hospital / year chosen last counts
+
             function load() {
                 month.innerHTML = '<option value="">Select month</option>';
                 submit.disabled = true;
+                var mine = ++request;
                 if (!hospital.value || !year.value) return;
 
-                fetch('@Url.Action("PrintedMonths", "Dispute")?hospitalId=' + encodeURIComponent(hospital.value)
-                      + '&year=' + encodeURIComponent(year.value), { credentials: 'same-origin' })
-                    .then(function (r) { return r.json(); })
+                setSelectMessage(month, 'Loading months…');
+                fetchJson('@Url.Action("PrintedMonths", "Dispute")?hospitalId=' + encodeURIComponent(hospital.value)
+                      + '&year=' + encodeURIComponent(year.value))
                     .then(function (items) {
+                        if (mine !== request) return;
+                        setSelectMessage(month, 'Select month');
+                        selectLoaded(month);
                         items.forEach(function (m) {
                             var o = document.createElement('option');
                             o.value = m.month; o.textContent = m.label;
@@ -119,6 +125,11 @@
                             ? 'Only months whose bill you have printed are listed.'
                             : 'No month of this year has a printed bill that you can dispute (or a dispute is already open).';
                         submit.disabled = items.length === 0;
+                    })
+                    .catch(function (err) {
+                        if (mine !== request) return;
+                        hint.textContent = '';
+                        selectLoadFailed(month, err.message, load);
                     });
             }
 

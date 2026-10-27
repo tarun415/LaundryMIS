@@ -172,29 +172,24 @@
             };
 
             var btn = document.getElementById("btnSaveDelivery");
+            var label = btn.innerHTML;
             btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-circle-notch fa-spin"></i> Saving…';
 
             try {
-                const res = await fetch('/Provider/Deliver', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', 'RequestVerificationToken': window.CSRF_TOKEN },
-                    body: JSON.stringify(data)
-                });
+                const r = await fetchJson('/Provider/Deliver', { method: 'POST', json: data });
 
-                const r = await res.json();
-
-                if (r.success) {
+                if (r && r.success) {
                     LMIS.toast("Delivery saved");
                     setTimeout(function () { window.location.href = "/Provider/Pending"; }, 700);
-                } else {
-                    btn.disabled = false;
-                    LMIS.alert("Save failed", r.message || "Please try again.", "error");
+                    return;
                 }
+                LMIS.alert("Save failed", (r && r.message) || "Please try again.", "error");
             } catch (ex) {
-                btn.disabled = false;
-                console.error(ex);
-                LMIS.alert("Save failed", "An error occurred while saving the delivery.", "error");
+                LMIS.alert("Save failed", ex.message, "error");
             }
+            btn.disabled = false;
+            btn.innerHTML = label;
         }
 
     </script>

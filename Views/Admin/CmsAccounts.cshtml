@@ -133,16 +133,14 @@
                         if (navigator.clipboard) navigator.clipboard.writeText(res.password).catch(function () {});
                         location.reload();
                     });
-                }).fail(function () {
-                    LMIS.alert('Could not generate', 'Could not reach the server.', 'error');
-                });
+                }).fail(ajaxFail('Could not generate'));
             });
         }
 
         function setActive(hospitalId, isActive) {
             $.post('@Url.Action("SetCmsActive", "Admin")', { hospitalId: hospitalId, isActive: isActive }, function () {
                 location.reload();
-            });
+            }).fail(ajaxFail(isActive ? 'Could not enable' : 'Could not disable'));
         }
     </script>
 }

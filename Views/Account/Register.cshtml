@@ -223,8 +223,9 @@
         })();
     </script>
 
+    <script src="~/js/fetch-json.js" asp-append-version="true"></script>
     <script>
-        let districtLoaded = false;
+        let districtLoaded = false, districtLoading = false;
 
         function setRole(roleId, el) {
             document.getElementById("RoleId").value = roleId;
@@ -254,22 +255,27 @@
         // Names come from the database, so options are built with
         // textContent (never innerHTML).
         function loadDistricts() {
-            if (districtLoaded) return;
+            if (districtLoaded || districtLoading) return;
 
             const ddl = document.getElementById("DistrictId");
             const selected = ddl.dataset.selected;
+            if (!ddl.dataset.placeholder) ddl.dataset.placeholder = ddl.options[0] ? ddl.options[0].text : "";
 
-            fetch('/User/GetDistricts')
-                .then(res => res.json())
+            districtLoading = true;
+            setSelectMessage(ddl, "Loading districts…");
+            fetchJson('/User/GetDistricts')
                 .then(data => {
-                    ddl.length = 1;
+                    setSelectMessage(ddl, ddl.dataset.placeholder);
+                    selectLoaded(ddl);
                     data.forEach(d => {
                         const opt = new Option(d.districtName, d.districtId);
                         if (String(d.districtId) === selected) opt.selected = true;
                         ddl.add(opt);
                     });
                     districtLoaded = true;
-                });
+                })
+                .catch(err => selectLoadFailed(ddl, err.message, loadDistricts))
+                .finally(() => { districtLoading = false; });
         }
 
         if (document.getElementById("RoleId").value == "2") loadDistricts();

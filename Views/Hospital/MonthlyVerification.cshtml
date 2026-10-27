@@ -294,20 +294,19 @@ else if (ViewBag.IsMonthVerified == true && !string.IsNullOrEmpty(ViewBag.LogBoo
                 var row = table.row(tr);
                 var weekNo = $(this).data('week');
 
-                if (row.child.isShown()) {
+                if (childRowOpen(row, tr)) {
                     row.child.hide();
                     tr.removeClass('shown');
                     return;
                 }
 
-                $.get('/Hospital/GetWeeklyDrilldown', {
-                    weekNo: weekNo,
-                    month: '@ViewBag.Month',
-                    year: '@ViewBag.Year'
-                }, function (data) {
-                    row.child(format(data)).show();
-                    tr.addClass('shown');
-                });
+                loadChildRow(row, tr, function () {
+                    return $.get('/Hospital/GetWeeklyDrilldown', {
+                        weekNo: weekNo,
+                        month: '@ViewBag.Month',
+                        year: '@ViewBag.Year'
+                    });
+                }, format);
             });
 
             // Verify a week
@@ -332,15 +331,15 @@ else if (ViewBag.IsMonthVerified == true && !string.IsNullOrEmpty(ViewBag.LogBoo
                     CreatedBy: 1
                 };
 
+                // Not in beforeSend: that would replace the layout's beforeSend, which adds the
+                // anti-forgery header
+                btn.prop('disabled', true);
+                btn.html('<i class="fa-solid fa-circle-notch fa-spin"></i> Saving…');
+
                 $.ajax({
                     url: '/Hospital/SaveWeeklyVerificationLog',
                     type: 'POST',
                     data: model,
-
-                    beforeSend: function () {
-                        btn.prop('disabled', true);
-                        btn.html('<i class="fa-solid fa-circle-notch fa-spin"></i> Saving…');
-                    },
 
                     success: function (response) {
                         if (response.success) {
@@ -353,10 +352,10 @@ else if (ViewBag.IsMonthVerified == true && !string.IsNullOrEmpty(ViewBag.LogBoo
                         }
                     },
 
-                    error: function () {
+                    error: function (xhr, textStatus) {
                         btn.prop('disabled', false);
                         btn.html('<i class="fa-solid fa-check"></i> Verify');
-                        LMIS.alert('Could not verify', 'Something went wrong.', 'error');
+                        LMIS.alert('Could not verify', ajaxFailMessage(xhr, textStatus), 'error');
                     }
                 });
 

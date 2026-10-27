@@ -180,18 +180,21 @@
 
             table = LMIS.initTable('#entryTable', $.extend(true, {}, TABLE_OPTIONS));
 
-            // Filter options
-            $.get('/Provider/GetHospitals', function (data) {
-                var html = '<option value="">All</option>';
-                data.forEach(function (x) { html += '<option value="' + LMIS.esc(x.id) + '">' + LMIS.esc(x.name) + '</option>'; });
-                $('#filterHospital').html(html);
-            });
-
-            $.get('/Provider/GetWards', function (data) {
-                var html = '<option value="">All</option>';
-                data.forEach(function (x) { html += '<option value="' + LMIS.esc(x.id) + '">' + LMIS.esc(x.name) + '</option>'; });
-                $('#filterWard').html(html);
-            });
+            // Filter options; a list that fails says so under the dropdown and loads again on click
+            function loadOptions(url, selectId, loadingText) {
+                var ddl = document.getElementById(selectId);
+                setSelectMessage(ddl, loadingText);
+                $.get(url, function (data) {
+                    var html = '<option value="">All</option>';
+                    data.forEach(function (x) { html += '<option value="' + LMIS.esc(x.id) + '">' + LMIS.esc(x.name) + '</option>'; });
+                    $('#' + selectId).html(html);
+                    selectLoaded(ddl);
+                }).fail(function (xhr, textStatus) {
+                    selectLoadFailed(ddl, ajaxFailMessage(xhr, textStatus), function () { loadOptions(url, selectId, loadingText); });
+                });
+            }
+            loadOptions('/Provider/GetHospitals', 'filterHospital', 'Loading hospitals…');
+            loadOptions('/Provider/GetWards', 'filterWard', 'Loading wards…');
 
             // Expand / collapse linen detail
             $('#entryTable tbody').on('click', '.details-control', function () {
@@ -200,27 +203,29 @@
                 var row = table.row(tr);
                 var id = $(this).data('id');
 
-                if (row.child.isShown()) {
+                if (childRowOpen(row, tr)) {
                     row.child.hide();
                     tr.removeClass('shown');
                     return;
                 }
 
-                $.get('/Provider/DailyEntryItems/' + id, function (data) {
-                    row.child(formatItems(data)).show();
-                    tr.addClass('shown');
-                });
+                loadChildRow(row, tr, function () { return $.get('/Provider/DailyEntryItems/' + id); }, formatItems);
             });
 
             // Search
+            var searchRequest = 0;   // only the search clicked last fills the table
             $('#btnSearch').on('click', function () {
 
+                var mine = ++searchRequest;
+                var $btn = $(this).prop('disabled', true);
                 $.get('/Provider/SearchDailyEntries', {
                     status: $('#filterStatus').val(),
                     hospitalId: $('#filterHospital').val(),
                     wardId: $('#filterWard').val(),
                     date: $('#filterDate').val()
                 }, function (res) {
+
+                    if (mine !== searchRequest) return;
 
                     var rows = "";
 
@@ -260,8 +265,11 @@
                     $('#entryTable tbody').html(rows);
                     table = LMIS.initTable('#entryTable', $.extend(true, {}, TABLE_OPTIONS));
 
-                }).fail(function () {
-                    LMIS.alert('Search failed', 'Could not load daily entries.', 'error');
+                }).fail(function (xhr, textStatus) {
+                    if (mine !== searchRequest) return;
+                    LMIS.alert('Search failed', ajaxFailMessage(xhr, textStatus), 'error');
+                }).always(function () {
+                    $btn.prop('disabled', false);
                 });
 
             });
@@ -331,7 +339,7 @@
                     } else {
                         LMIS.alert('Delete failed', res.message || 'Please try again.', 'error');
                     }
-                });
+                }).fail(ajaxFail('Delete failed'));
             });
         }
 

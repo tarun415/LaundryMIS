@@ -1,4 +1,4 @@
-﻿@{
+@{
     var roleClaim = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
     var displayName = User.Identity?.Name ?? "";
     var csrfToken = Context.RequestServices
@@ -134,11 +134,14 @@
 
     <!-- Shared helpers: DataTable defaults, toasts, confirm dialogs -->
     <script src="~/js/app.js" asp-append-version="true"></script>
+    <script src="~/js/fetch-json.js" asp-append-version="true"></script>
     <script src="~/js/table-sticky.js" asp-append-version="true"></script>
     <script>
         // Anti-forgery token for AJAX/fetch POSTs (sent as a request header).
         window.CSRF_TOKEN = "@csrfToken";
+        // jQuery calls give up after 20 s like fetchJson; their .fail() shows ajaxFailMessage(xhr)
         $.ajaxSetup({
+            timeout: 20000,
             beforeSend: function (xhr, settings) {
                 if (!/^(GET|HEAD|OPTIONS)$/i.test(settings.type || 'GET'))
                     xhr.setRequestHeader('RequestVerificationToken', window.CSRF_TOKEN);

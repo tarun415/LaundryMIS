@@ -173,6 +173,7 @@
                             <option value="">Select the district first</option>
                         </select>
                     </div>
+                    <div class="login-hint text-danger" id="cmsLoadErr" role="alert" hidden></div>
                 </div>
 
                 <!-- HOSPITAL / PROVIDER -->
@@ -217,6 +218,7 @@
 
     </div>
 
+    <script src="~/js/fetch-json.js" asp-append-version="true"></script>
     <script>
 
         // Desktop: scale the sign-in card to the screen width, as on the home page
@@ -265,7 +267,14 @@
         }
 
         // ── CMS: district -> hospital dropdowns ──
-        var cmsDistrictsLoaded = false;
+        // A list that fails to load says so under the dropdowns; clicking the dropdown tries again.
+        var cmsDistrictsLoaded = false, cmsDistrictsLoading = false, cmsHospitalsRequest = 0;
+
+        function showCmsError(message) {
+            var box = document.getElementById("cmsLoadErr");
+            box.textContent = message || "";
+            box.hidden = !message;
+        }
 
         function fillSelect(sel, items, placeholder, selected) {
             sel.innerHTML = "";
@@ -283,14 +292,22 @@
         function loadCmsDistricts() {
             var sel = document.getElementById("DistrictId");
             var hosp = document.getElementById("HospitalId");
-            if (cmsDistrictsLoaded) { return; }
-            fetch("/Account/CmsDistricts", { credentials: "same-origin" })
-                .then(function (r) { return r.json(); })
+            if (cmsDistrictsLoaded || cmsDistrictsLoading) { return; }
+            cmsDistrictsLoading = true;
+            setSelectMessage(sel, "Loading districts…");
+            fetchJson("/Account/CmsDistricts")
                 .then(function (items) {
                     cmsDistrictsLoaded = true;
+                    showCmsError("");
                     fillSelect(sel, items, items.length ? "Select district" : "No CMS accounts yet", sel.dataset.selected);
                     if (sel.value) loadCmsHospitals(sel.value, hosp.dataset.selected);
-                });
+                })
+                .catch(function (err) {
+                    setSelectMessage(sel, "Could not load districts (click to try again)");
+                    showCmsError(err.message);
+                    sel.addEventListener("focus", loadCmsDistricts, { once: true });
+                })
+                .finally(function () { cmsDistrictsLoading = false; });
         }
 
         function loadCmsHospitals(districtId, selected) {
@@ -300,11 +317,23 @@
                 hosp.disabled = true;
                 return;
             }
-            fetch("/Account/CmsHospitals?districtId=" + encodeURIComponent(districtId), { credentials: "same-origin" })
-                .then(function (r) { return r.json(); })
+            // Only the answer for the district chosen last is used
+            var request = ++cmsHospitalsRequest;
+            setSelectMessage(hosp, "Loading hospitals…");
+            hosp.disabled = true;
+            fetchJson("/Account/CmsHospitals?districtId=" + encodeURIComponent(districtId))
                 .then(function (items) {
+                    if (request !== cmsHospitalsRequest) return;
+                    showCmsError("");
                     fillSelect(hosp, items, "Select hospital", selected);
                     hosp.disabled = false;
+                })
+                .catch(function (err) {
+                    if (request !== cmsHospitalsRequest) return;
+                    setSelectMessage(hosp, "Could not load hospitals (click to try again)");
+                    showCmsError(err.message);
+                    hosp.disabled = false;
+                    hosp.addEventListener("focus", function () { loadCmsHospitals(districtId, selected); }, { once: true });
                 });
         }
 
