@@ -21,19 +21,9 @@ namespace LaudaryMis.Controllers
             _guard = guard;
         }
 
-        // Admin sees every pickup; a hospital or vendor only the pickups of its own contract.
-        private async Task<List<T>> OwnOnly<T>(List<T> rows, Func<T, int> pickupId)
-        {
-            var visible = await _guard.VisiblePickupIdsAsync(User);
-
-            return visible == null
-                ? rows
-                : rows.Where(x => visible.Contains(pickupId(x))).ToList();
-        }
-
-        // Totals for the report pages: all hospitals for admin, otherwise only the signed-in
-        // hospital or vendor (a Supervisor: its vendor at its hospital). A login without its id
-        // claim gets an id that matches nothing.
+        // What the report pages show: all hospitals for admin, otherwise only the pickups of the
+        // signed-in hospital or vendor (a Supervisor: its vendor at its hospital). The report
+        // procedures filter by it. A login without its id claim gets an id that matches nothing.
         private (int? HospitalId, int? ProviderId) Scope() =>
             User.IsAdmin() ? (null, null)
             : User.IsInRole("Hospital") ? (User.HospitalId() ?? -1, null)
@@ -44,8 +34,9 @@ namespace LaudaryMis.Controllers
         //Delivery Report for both provider and Hospital
         public async Task<IActionResult>DeliverySummaryReport()
         {
-            var model =  await _rptservice .GetDeliverySummaryReport();
-            return View(await OwnOnly(model, x => x.PickupId));
+            var (hospitalId, providerId) = Scope();
+            var model = await _rptservice.GetDeliverySummaryReport(hospitalId, providerId);
+            return View(model);
         }
         public async Task<IActionResult>
 DeliveryHistory(int id)
@@ -85,8 +76,9 @@ DeliveryHistory(int id)
         [HttpGet]
         public async Task<JsonResult> GetMonthlyPickupDetails(int month, int year)
         {
-            var data = await _rptservice.GetMonthlyPickupDetails(month, year);
-            return Json(await OwnOnly(data, x => x.PickupId));
+            var (hospitalId, providerId) = Scope();
+            var data = await _rptservice.GetMonthlyPickupDetails(month, year, hospitalId, providerId);
+            return Json(data);
         }
         [HttpGet]
         public async Task<IActionResult> GetDeliveryHistory(int id)
@@ -99,14 +91,15 @@ DeliveryHistory(int id)
         }
         public async Task<IActionResult> PendingLinenReport()
         {
-            var model = await _rptservice.GetPendingLinenReport();
-            return View(await OwnOnly(model, x => x.PickupId));
+            var (hospitalId, providerId) = Scope();
+            var model = await _rptservice.GetPendingLinenReport(hospitalId, providerId);
+            return View(model);
         }
 
         public async Task<IActionResult> DeliveryAgingReport()
         {
-            var model = await _rptservice.GetDeliveryAgingReport(
-                await _guard.VisiblePickupIdsAsync(User));
+            var (hospitalId, providerId) = Scope();
+            var model = await _rptservice.GetDeliveryAgingReport(hospitalId, providerId);
             return View(model);
         }
 

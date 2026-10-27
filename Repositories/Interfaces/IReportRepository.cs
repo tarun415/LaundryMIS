@@ -5,12 +5,12 @@ namespace LaudaryMis.Repositories.Interfaces
 {
     public interface IReportRepository
     {      
-        Task<List<DeliverySummaryVM>> GetDeliverySummaryReport();
+        // hospitalId / providerId limit every report below to one hospital or one vendor (null = everything)
+        Task<List<DeliverySummaryVM>> GetDeliverySummaryReport(int? hospitalId = null, int? providerId = null);
 
         Task<List<DeliveryHistoryVM>>
             GetDeliveryHistory(int pickupId);
 
-        // hospitalId / providerId limit the totals to one hospital or one vendor (null = everything)
         Task<List<WeeklyDeliveryReport>> WeeklyDeliveryReport(
     DateTime fromDate,
     DateTime toDate,
@@ -26,18 +26,20 @@ int? providerId = null);
         Task<List<MonthlyPickupDetailVM>>
 GetMonthlyPickupDetails(
 int month,
-int year);
+int year,
+int? hospitalId = null,
+int? providerId = null);
 
         Task<List<PendingLinenReportVM>>
-GetPendingLinenReport();
+GetPendingLinenReport(int? hospitalId = null, int? providerId = null);
 
 
 
         Task<DeliveryAgingSummaryVM>
-          GetDeliveryAgingSummary();
+          GetDeliveryAgingSummary(int? hospitalId = null, int? providerId = null);
 
         Task<List<DeliveryAgingReportVM>>
-            GetDeliveryAgingReport();
+            GetDeliveryAgingReport(int? hospitalId = null, int? providerId = null);
 
         Task<List<DeliveryAgingItemVM>>
             GetDeliveryAgingDetailItems(int pickupId);
