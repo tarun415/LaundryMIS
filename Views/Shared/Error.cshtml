@@ -1,4 +1,4 @@
-@model ErrorViewModel
+﻿@model ErrorViewModel
 @{
     ViewData["Title"] = "Error";
 }
@@ -21,7 +21,7 @@
             @if (Model.ShowRequestId)
             {
                 <div class="alert alert-warning d-block text-start">
-                    <div class="stat-lbl mb-1">Request ID</div>
+                    <div class="stat-lbl mb-1">Reference (give this to the administrator)</div>
                     <code class="d-block text-break">@Model.RequestId</code>
                 </div>
             }

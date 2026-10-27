@@ -100,19 +100,38 @@ namespace LaudaryMis.Services
             Directory.CreateDirectory(_letterDir);
             var ext = Path.GetExtension(post.Letter!.FileName).ToLowerInvariant();
             var stored = $"{Guid.NewGuid():N}{ext}";
-            await using (var fs = File.Create(Path.Combine(_letterDir, stored)))
-                await post.Letter.CopyToAsync(fs);
-
-            foreach (var (wpr, p) in plan)
+            var letterPath = Path.Combine(_letterDir, stored);
+            try
             {
-                var (ok, message, _) = await _wpr.ApplyScoresAsync(wpr, p.Scores, adminId, "Admin", remarks, post.DisputeId);
-                if (!ok) return (false, message);
+                await using (var fs = File.Create(letterPath))
+                    await post.Letter.CopyToAsync(fs);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                UploadValidator.DeleteQuietly(letterPath);
+                return (false, "CMS letter: " + UploadValidator.SaveFailedMessage);
             }
 
-            var original = Path.GetFileName(post.Letter.FileName);
-            if (original.Length > 200) original = original[^200..];
+            // The letter is referenced only once the dispute is closed; until then a failure removes it again
+            bool closed = false;
+            try
+            {
+                foreach (var (wpr, p) in plan)
+                {
+                    var (ok, message, _) = await _wpr.ApplyScoresAsync(wpr, p.Scores, adminId, "Admin", remarks, post.DisputeId);
+                    if (!ok) return (false, message);
+                }
 
-            var closed = await _repo.ResolveAsync(post.DisputeId, adminId, remarks, stored, original);
+                var original = Path.GetFileName(post.Letter.FileName);
+                if (original.Length > 200) original = original[^200..];
+
+                closed = await _repo.ResolveAsync(post.DisputeId, adminId, remarks, stored, original);
+            }
+            finally
+            {
+                if (!closed) UploadValidator.DeleteQuietly(letterPath);
+            }
+
             return closed
                 ? (true, "The WPR was corrected. The service provider can now print the revised bill.")
                 : (false, "The WPR was corrected, but the dispute had already been closed by someone else.");

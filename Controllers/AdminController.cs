@@ -359,6 +359,7 @@ namespace LaudaryMis.Controllers
             }
 
             string? filePath = model.FilePath; //  OLD FILE HOLD
+            string? savedFile = null;          // the new file on disk, removed again if the save fails
 
             if (model.AgreementFile != null)
             {
@@ -382,15 +383,35 @@ namespace LaudaryMis.Controllers
 
                 var fullPath = Path.Combine(folderPath, fileName);
 
-                using (var stream = new FileStream(fullPath, FileMode.Create))
+                try
                 {
-                    await model.AgreementFile.CopyToAsync(stream);
+                    using (var stream = new FileStream(fullPath, FileMode.Create))
+                    {
+                        await model.AgreementFile.CopyToAsync(stream);
+                    }
                 }
+                catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                {
+                    LaudaryMis.Helpers.UploadValidator.DeleteQuietly(fullPath);
+                    TempData["Error"] = LaudaryMis.Helpers.UploadValidator.SaveFailedMessage;
+                    return model.Id > 0
+                        ? RedirectToAction("EditAgreement", new { id = model.Id })
+                        : RedirectToAction("CreateAgreement");
+                }
+                savedFile = fullPath;
 
                 filePath = "/uploads/agreements/" + fileName; // 👈 NEW FILE
             }
 
-            await _agreementService.SaveAsync(model, filePath);
+            try
+            {
+                await _agreementService.SaveAsync(model, filePath);
+            }
+            catch
+            {
+                LaudaryMis.Helpers.UploadValidator.DeleteQuietly(savedFile);
+                throw;
+            }
 
             return RedirectToAction("Agreements");
         }

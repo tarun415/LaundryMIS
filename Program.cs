@@ -19,7 +19,12 @@ builder.Services.AddControllersWithViews(o =>
 {
     o.Filters.Add(new Microsoft.AspNetCore.Mvc.AutoValidateAntiforgeryTokenAttribute());
     o.Filters.Add<LaudaryMis.Infrastructure.SupervisorAccessFilter>();
+    // A form save that fails on a duplicate goes back to the form with a message
+    o.Filters.Add<LaudaryMis.Infrastructure.DuplicateKeyExceptionFilter>();
 });
+
+// Any other unhandled error: logged, then the Error page (or JSON for fetch / AJAX)
+builder.Services.AddExceptionHandler<LaudaryMis.Infrastructure.GlobalExceptionHandler>();
 
 
 // Authentication
@@ -124,6 +129,10 @@ builder.Services.AddScoped<IDbConnection>(sp =>
 // Configure QuestPDF license
 QuestPDF.Settings.License = LicenseType.Community;  // This is for PDF a 
 var app = builder.Build();
+
+// Development keeps the detailed error page
+if (!app.Environment.IsDevelopment())
+    app.UseExceptionHandler("/Home/Error");
 
 app.UseHttpsRedirection();
 app.UseStaticFiles(); 
