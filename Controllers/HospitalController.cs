@@ -177,6 +177,7 @@ namespace LaudaryMis.Controllers
         public async Task<IActionResult> SaveMonthlyLogBook(
       WeeklyVerificationModel model)
         {
+            string? savedFile = null;   // removed again if the save fails
             try
             {
                 string fileName = "";
@@ -207,11 +208,22 @@ namespace LaudaryMis.Controllers
                     string filePath =
                         Path.Combine(folderPath, fileName);
 
-                    using (var stream =
-                        new FileStream(filePath, FileMode.Create))
+                    try
                     {
-                        await model.LogBookFile.CopyToAsync(stream);
+                        using (var stream =
+                            new FileStream(filePath, FileMode.Create))
+                        {
+                            await model.LogBookFile.CopyToAsync(stream);
+                        }
                     }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        LaudaryMis.Helpers.UploadValidator.DeleteQuietly(filePath);
+                        TempData["Error"] = LaudaryMis.Helpers.UploadValidator.SaveFailedMessage;
+                        return RedirectToAction("MonthlyVerification",
+                            new { month = model.Month, year = model.Year });
+                    }
+                    savedFile = filePath;
 
                     model.LogBookPath =
                         "/Uploads/WeeklyLogBook/" + fileName;
@@ -236,6 +248,8 @@ namespace LaudaryMis.Controllers
             }
             catch (Exception ex)
             {
+                LaudaryMis.Helpers.UploadValidator.DeleteQuietly(savedFile);
+
                 TempData["Error"] = ex.Message;
 
                 return RedirectToAction("MonthlyVerification");

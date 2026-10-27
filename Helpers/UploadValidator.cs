@@ -1,10 +1,26 @@
-namespace LaudaryMis.Helpers
+﻿namespace LaudaryMis.Helpers
 {
     public static class UploadValidator
     {
         public const long DefaultMaxBytes = 10 * 1024 * 1024; // 10 MB
 
         public static readonly string[] DocumentExtensions = { ".pdf", ".jpg", ".jpeg", ".png" };
+
+        // Shown when the disk refuses the file (IOException: full, locked; UnauthorizedAccessException: no write permission)
+        public const string SaveFailedMessage = "The photo/file could not be saved on the server. Please try again.";
+
+        // Removes a file that was (partly) written for a save that then failed. Never throws:
+        // the original error is the one worth reporting.
+        public static void DeleteQuietly(string? fullPath)
+        {
+            try
+            {
+                if (!string.IsNullOrEmpty(fullPath) && File.Exists(fullPath))
+                    File.Delete(fullPath);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
 
         // Returns an error message, or null when the file is acceptable.
         // Checks the extension whitelist, the size, and that the first bytes

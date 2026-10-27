@@ -98,6 +98,14 @@
         <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
 
         <main class="app-content">
+            @* A form save refused as a duplicate (DuplicateKeyExceptionFilter) *@
+            @if (TempData[LaudaryMis.Infrastructure.DuplicateKeyExceptionFilter.TempDataKey] is string duplicateError)
+            {
+                <div class="alert alert-danger">
+                    <i class="fa-solid fa-circle-exclamation"></i>
+                    <span>@duplicateError</span>
+                </div>
+            }
             @RenderBody()
         </main>
 

@@ -266,24 +266,41 @@ public class PaymentController : Controller
         Directory.CreateDirectory(folderPath);
 
         string fileName = $"{Guid.NewGuid()}{ext}";
+        string fullPath = Path.Combine(folderPath, fileName);
 
-        using (var stream = new FileStream(
-            Path.Combine(folderPath, fileName), FileMode.Create))
+        try
         {
-            await file!.CopyToAsync(stream);
+            using (var stream = new FileStream(fullPath, FileMode.Create))
+            {
+                await file!.CopyToAsync(stream);
+            }
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            LaudaryMis.Helpers.UploadValidator.DeleteQuietly(fullPath);
+            TempData["Error"] = LaudaryMis.Helpers.UploadValidator.SaveFailedMessage;
+            return RedirectToAction(nameof(PaymentDetails), new { paymentId });
         }
 
-        await _paymentService.UploadDocument(new PaymentDocument
+        try
         {
-            PaymentId = paymentId,
-            DocumentType = documentType,
-            FileName = fileName,
-            OriginalFileName = Path.GetFileName(file.FileName),
-            FilePath = "/uploads/PaymentDocuments/" + fileName,
-            ContentType = file.ContentType,
-            FileSize = file.Length,
-            UploadedBy = GetUserId()
-        });
+            await _paymentService.UploadDocument(new PaymentDocument
+            {
+                PaymentId = paymentId,
+                DocumentType = documentType,
+                FileName = fileName,
+                OriginalFileName = Path.GetFileName(file.FileName),
+                FilePath = "/uploads/PaymentDocuments/" + fileName,
+                ContentType = file.ContentType,
+                FileSize = file.Length,
+                UploadedBy = GetUserId()
+            });
+        }
+        catch
+        {
+            LaudaryMis.Helpers.UploadValidator.DeleteQuietly(fullPath);
+            throw;
+        }
 
         TempData["Success"] = "Document uploaded.";
         return RedirectToAction(nameof(PaymentDetails), new { paymentId });

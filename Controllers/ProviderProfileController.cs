@@ -1,4 +1,4 @@
-using LaudaryMis.Helpers;
+﻿using LaudaryMis.Helpers;
 using LaudaryMis.Services.Interfaces;
 using LaudaryMis.ViewModels;
 using Microsoft.AspNetCore.Authorization;
@@ -109,23 +109,41 @@ namespace LaudaryMis.Controllers
 
             var ext = Path.GetExtension(file!.FileName).ToLowerInvariant();
             var storedName = $"{Guid.NewGuid():N}{ext}";
+            var fullPath = Path.Combine(folder, storedName);
 
-            using (var stream = new FileStream(Path.Combine(folder, storedName), FileMode.CreateNew))
+            try
             {
-                await file.CopyToAsync(stream);
+                using (var stream = new FileStream(fullPath, FileMode.CreateNew))
+                {
+                    await file.CopyToAsync(stream);
+                }
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                UploadValidator.DeleteQuietly(fullPath);
+                TempData["Error"] = UploadValidator.SaveFailedMessage;
+                return RedirectToAction(nameof(Index), null, "documents");
             }
 
-            await _service.AddDocumentAsync(new ProviderDocumentVM
+            try
             {
-                ProviderId = providerId,
-                DocumentType = type!.Name,
-                DocumentNo = string.IsNullOrWhiteSpace(documentNo) ? null : documentNo.Trim(),
-                ValidTill = type.HasExpiry ? validTill?.Date : null,
-                FileName = storedName,
-                OriginalFileName = Path.GetFileName(file.FileName),
-                ContentType = ext == ".pdf" ? "application/pdf" : ext == ".png" ? "image/png" : "image/jpeg",
-                FileSize = file.Length
-            }, GetUserId());
+                await _service.AddDocumentAsync(new ProviderDocumentVM
+                {
+                    ProviderId = providerId,
+                    DocumentType = type!.Name,
+                    DocumentNo = string.IsNullOrWhiteSpace(documentNo) ? null : documentNo.Trim(),
+                    ValidTill = type.HasExpiry ? validTill?.Date : null,
+                    FileName = storedName,
+                    OriginalFileName = Path.GetFileName(file.FileName),
+                    ContentType = ext == ".pdf" ? "application/pdf" : ext == ".png" ? "image/png" : "image/jpeg",
+                    FileSize = file.Length
+                }, GetUserId());
+            }
+            catch
+            {
+                UploadValidator.DeleteQuietly(fullPath);
+                throw;
+            }
 
             TempData["Success"] = $"{type.Name} uploaded.";
             return RedirectToAction(nameof(Index), null, "documents");

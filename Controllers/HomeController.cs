@@ -1,5 +1,4 @@
-﻿using System.Diagnostics;
-using System.Security.Claims;
+﻿using System.Security.Claims;
 using LaudaryMis.Models;
 using Microsoft.AspNetCore.Mvc;
 
@@ -22,8 +21,8 @@ namespace LaudaryMis.Controllers
             {
                 var role = User.FindFirst(ClaimTypes.Role)?.Value;
 
-                if (role is "Admin" or "Hospital" or "ServiceProvider" or "CMS")
-                    return RedirectToAction("Dashboard", role == "ServiceProvider" ? "Provider" : role);
+                if (role is "Admin" or "Hospital" or "ServiceProvider" or "CMS" or "Supervisor")
+                    return RedirectToAction("Dashboard", role is "ServiceProvider" or "Supervisor" ? "Provider" : role);
             }
 
             return View();
@@ -34,10 +33,13 @@ namespace LaudaryMis.Controllers
             return View();
         }
 
+        // Shown by UseExceptionHandler, also when the failed request was a POST (so no anti-forgery check).
+        // The reference is the trace id that GlobalExceptionHandler wrote to the log.
         [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
+        [IgnoreAntiforgeryToken]
         public IActionResult Error()
         {
-            return View(new ErrorViewModel { RequestId = Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+            return View(new ErrorViewModel { RequestId = HttpContext.TraceIdentifier });
         }
     }
 }
