@@ -5,7 +5,7 @@ namespace LaudaryMis.Services.Interfaces
 {
     public interface IReportService
     {
-        Task<List<DeliverySummaryVM>>GetDeliverySummaryReport();
+        Task<List<DeliverySummaryVM>> GetDeliverySummaryReport(int? hospitalId = null, int? providerId = null);
 
         Task<List<DeliveryHistoryVM>> GetDeliveryHistory(int pickupId);
 
@@ -20,11 +20,13 @@ int? providerId = null);
         Task<List<MonthlyPickupDetailVM>>
 GetMonthlyPickupDetails(
 int month,
-int year); 
+int year,
+int? hospitalId = null,
+int? providerId = null);
         Task<List<PendingLinenReportVM>>
-GetPendingLinenReport();
+GetPendingLinenReport(int? hospitalId = null, int? providerId = null);
         Task<DeliveryAgingReportPageVM>
-               GetDeliveryAgingReport(ISet<int>? visiblePickupIds = null);
+               GetDeliveryAgingReport(int? hospitalId = null, int? providerId = null);
 
         Task<List<DeliveryAgingItemVM>>
             GetDeliveryAgingDetailItems(int pickupId);

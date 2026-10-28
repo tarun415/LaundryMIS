@@ -14,10 +14,10 @@ namespace LaudaryMis.Services
             _repo = repo;
         }      
         public async Task<List<DeliverySummaryVM>>
-GetDeliverySummaryReport()
+GetDeliverySummaryReport(int? hospitalId = null, int? providerId = null)
         {
             return await _repo
-                .GetDeliverySummaryReport();
+                .GetDeliverySummaryReport(hospitalId, providerId);
         }
 
         public async Task<List<DeliveryHistoryVM>>
@@ -55,31 +55,30 @@ int? providerId = null)
         public async Task<List<MonthlyPickupDetailVM>>
 GetMonthlyPickupDetails(
 int month,
-int year)
+int year,
+int? hospitalId = null,
+int? providerId = null)
         {
             return await
                 _repo.GetMonthlyPickupDetails(
                     month,
-                    year);
+                    year,
+                    hospitalId,
+                    providerId);
         }
         public async Task<List<PendingLinenReportVM>>
-GetPendingLinenReport()
+GetPendingLinenReport(int? hospitalId = null, int? providerId = null)
         {
-            return await _repo.GetPendingLinenReport();
+            return await _repo.GetPendingLinenReport(hospitalId, providerId);
         }
         public async Task<DeliveryAgingReportPageVM>
-    GetDeliveryAgingReport(ISet<int>? visiblePickupIds = null)
+    GetDeliveryAgingReport(int? hospitalId = null, int? providerId = null)
         {
             var summary =
-                await _repo.GetDeliveryAgingSummary();
+                await _repo.GetDeliveryAgingSummary(hospitalId, providerId);
 
             var details =
-                await _repo.GetDeliveryAgingReport();
-
-            // A hospital / vendor only sees its own pickups; the summary tiles below are
-            // rebuilt from the rows that are left, not taken from the all-hospitals totals.
-            if (visiblePickupIds != null)
-                details = details.Where(x => visiblePickupIds.Contains(x.PickupId)).ToList();
+                await _repo.GetDeliveryAgingReport(hospitalId, providerId);
 
             // If there is no outstanding linen (Pending <= 0), the pickup is
             // fully returned and should never be flagged as Critical/Warning
