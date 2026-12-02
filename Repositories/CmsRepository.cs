@@ -125,5 +125,60 @@ namespace LaudaryMis.Repositories
                 "UPDATE Tbl_Users SET IsActive = @isActive WHERE RoleId = 4 AND HospitalId = @hospitalId",
                 new { isActive, hospitalId }) > 0;
         }
+        public async Task<List<OptionVM>> GetUnclaimedHospitalsAsync(int districtId)
+        {
+            using var con = Conn();
+            return (await con.QueryAsync<OptionVM>(@"
+        SELECT h.HospitalId AS Id, h.HospitalName AS Name
+        FROM tbl_Hospitals h
+        WHERE h.IsActive = 1
+          AND h.DistrictId = @districtId
+          AND NOT EXISTS (SELECT 1 FROM Tbl_Users u
+                          WHERE u.HospitalId = h.HospitalId AND u.RoleId = 4)
+        ORDER BY h.HospitalName", new { districtId })).ToList();
+        }
+
+        // Creates an ACTIVE login with the password the user chose. False if the hospital
+        // does not exist or already has a CMS login (created by anyone).
+        public async Task<bool> RegisterAsync(int hospitalId, string passwordHash)
+        {
+            using var con = Conn();
+            await con.OpenAsync();
+            using var tran = con.BeginTransaction();
+
+            var hospitalName = await con.ExecuteScalarAsync<string?>(
+                "SELECT HospitalName FROM tbl_Hospitals WHERE HospitalId = @hospitalId AND IsActive = 1",
+                new { hospitalId }, tran);
+            if (hospitalName == null) { tran.Rollback(); return false; }
+
+            var exists = await con.ExecuteScalarAsync<int>(
+                "SELECT COUNT(1) FROM Tbl_Users WITH (UPDLOCK, HOLDLOCK) WHERE RoleId = 4 AND HospitalId = @hospitalId",
+                new { hospitalId }, tran);
+            if (exists > 0) { tran.Rollback(); return false; }
+
+            try
+            {
+                await con.ExecuteAsync(@"
+            INSERT INTO Tbl_Users
+                (ProviderId, FullName, Email, PasswordHash, RoleId, HospitalId, IsActive, Username, MustChangePassword)
+            VALUES
+                (NULL, @FullName, @Email, @PasswordHash, 4, @hospitalId, 1, @Username, 0)",
+                    new
+                    {
+                        FullName = "CMS - " + hospitalName.Trim(),
+                        Email = $"cms-h{hospitalId}@cms.laundrymis.local",
+                        PasswordHash = passwordHash,
+                        hospitalId,
+                        Username = $"cms-h{hospitalId}"
+                    }, tran);
+                tran.Commit();
+                return true;
+            }
+            catch (SqlException ex) when (ex.Number is 2601 or 2627)
+            {
+                tran.Rollback();   // lost a race: the unique index caught the duplicate
+                return false;
+            }
+        }
     }
 }

@@ -27,5 +27,13 @@ namespace LaudaryMis.Services
         }
 
         public Task<bool> SetActiveAsync(int hospitalId, bool isActive) => _repo.SetActiveAsync(hospitalId, isActive);
+
+        public Task<List<OptionVM>> GetUnclaimedHospitalsAsync(int districtId) => _repo.GetUnclaimedHospitalsAsync(districtId);
+
+        public async Task<(bool Success, string Message)> RegisterAsync(int hospitalId, string password)
+        {
+            var ok = await _repo.RegisterAsync(hospitalId, PasswordHasher.Hash(password));
+            return ok ? (true, "") : (false, "This hospital already has a CMS login. Contact the admin if you need access.");
+        }
     }
 }

@@ -13,5 +13,8 @@ namespace LaudaryMis.Services.Interfaces
         // Returns the new plain password (shown to the admin once), or an error
         Task<(bool Success, string PasswordOrMessage)> GeneratePasswordAsync(int hospitalId);
         Task<bool> SetActiveAsync(int hospitalId, bool isActive);
+
+        Task<List<OptionVM>> GetUnclaimedHospitalsAsync(int districtId);
+        Task<(bool Success, string Message)> RegisterAsync(int hospitalId, string password);
     }
 }

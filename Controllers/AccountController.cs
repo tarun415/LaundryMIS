@@ -64,7 +64,7 @@ namespace LaudaryMis.Controllers
                 loginId = ContactRules.NormalizeLoginId(model.LoginId, out var isEmail);
                 if (loginId == null || isEmail)
                 {
-                    ModelState.AddModelError("", "Enter the 10-digit mobile number your Service Provider registered for you.");
+                    ModelState.AddModelError("", "Enter the 10-digit molbile number your Service Provider registered for you.");
                     return View(model);
                 }
             }
@@ -137,7 +137,8 @@ namespace LaudaryMis.Controllers
         [HttpGet]
         public IActionResult Claim(int roleId = 2)
         {
-            return View(new ClaimVM { RoleId = roleId == 3 ? 3 : 2 });
+            //return View(new ClaimVM { RoleId = roleId == 3 ? 3 : 2 });
+            return View(new ClaimVM { RoleId = roleId is 3 or 4 ? roleId : 2 });
         }
 
         // Dropdown data for the Claim page: only entries that have no login yet.
@@ -154,6 +155,8 @@ namespace LaudaryMis.Controllers
         {
             // Doosre role ke chhupe hue fields ko na save karo
             // Hospital ke liye activation code nahi lagta
+            if (model.RoleId == 4)
+                return await RegisterCms(model);
             if (model.RoleId == 3) { model.HospitalId = null; model.DistrictId = null; }
             else { model.ProviderId = null; model.Code = null; }
 
@@ -409,6 +412,66 @@ namespace LaudaryMis.Controllers
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
 
             return RedirectToAction("Login", "Account");
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> UnclaimedCmsHospitals(int districtId) =>
+    Json(await _cms.GetUnclaimedHospitalsAsync(districtId));
+
+        private async Task<IActionResult> RegisterCms(ClaimVM model)
+        {
+            // CMS uses only: HospitalId + Password + ConfirmPassword.
+            // Blank fields of other roles must not block the form.
+            foreach (var key in new[]
+            {
+        nameof(model.ProviderId),
+        nameof(model.Code),
+        nameof(model.Phone),
+        nameof(model.Email),
+        nameof(model.DistrictId)      // only used to filter the dropdown
+    })
+                ModelState.Remove(key);
+
+            model.ProviderId = null;
+            model.Code = null;
+
+
+
+            if (model.HospitalId is null or <= 0)
+                ModelState.AddModelError(nameof(model.HospitalId), "Select the district and the hospital.");
+            
+
+            //if (!ModelState.IsValid)
+            //    return View(model);
+
+            var ip = HttpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+            var throttleKey = "register-cms:" + ip;
+            if (_attempts.IsLocked(throttleKey, "register-" + ip, out var remaining))
+            {
+                ModelState.AddModelError("", $"Too many registrations. Please try again in {Math.Ceiling(remaining.TotalMinutes)} minutes.");
+                return View(model);
+            }
+
+            var result = await _cms.RegisterAsync(model.HospitalId!.Value, model.Password);
+            if (!result.Success)
+            {
+                ModelState.AddModelError("", result.Message);
+                return View(model);
+            }
+
+            _attempts.RecordFailure(throttleKey, "register-" + ip);
+
+            // Same login the CMS would use later, so the User object and claims match
+            var login = await _service.LoginCms(model.HospitalId.Value, model.Password);
+            if (!login.Success || login.User == null)
+            {
+                TempData["Success"] = "Registration complete. Please sign in.";
+                return RedirectToAction(nameof(Login), new { roleId = 4 });
+            }
+
+            var roleName = await SignInUser(login.User, 4);
+            TempData["Success"] = "Registration complete. Welcome to Laundry MIS!";
+            return RedirectToAction("Dashboard", DashboardController(roleName));
         }
     }
 }

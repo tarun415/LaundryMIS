@@ -1,3 +1,4 @@
+using LaudaryMis.Models;
 using LaudaryMis.ViewModels;
 
 namespace LaudaryMis.Repositories.Interfaces
@@ -16,5 +17,9 @@ namespace LaudaryMis.Repositories.Interfaces
         // The user must change it at the next sign-in. False when the hospital does not exist.
         Task<bool> SetPasswordAsync(int hospitalId, string passwordHash);
         Task<bool> SetActiveAsync(int hospitalId, bool isActive);
+
+        //A disabled account is still a row, so that hospital can't be registered again. Only the admin can re-enable it or reset its password.
+        Task<List<OptionVM>> GetUnclaimedHospitalsAsync(int districtId);
+        Task<bool> RegisterAsync(int hospitalId, string passwordHash);
     }
 }
