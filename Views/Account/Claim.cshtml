@@ -1,7 +1,15 @@
 @model LaudaryMis.ViewModels.ClaimVM
 @{
+    // OLD:
+    // Layout = null;
+    // var isHospital = Model.RoleId != 3;
+
+    // NEW: three roles (2 = Hospital, 3 = Vendor, 4 = CMS)
     Layout = null;
-    var isHospital = Model.RoleId != 3;
+    var role = Model.RoleId is 3 or 4 ? Model.RoleId : 2;
+    var isHospital = role == 2;
+    var isProvider = role == 3;
+    var isCms = role == 4;
 }
 
 <!DOCTYPE html>
@@ -21,41 +29,112 @@
     <link rel="stylesheet" href="~/css/theme.css" asp-append-version="true" />
 
     <style>
-        .login-box { max-width: 520px; }
+        .login-box {
+            max-width: 520px;
+        }
 
         /* Desktop fit (fallback when scripts are off; the script below sets the exact value) */
-        @@media (min-width: 1200px) and (max-width: 1799px) { .login-box { zoom: .8; } }
-        .reg-row { display: grid; grid-template-columns: 1fr; gap: 0 14px; }
-        @@media (min-width: 520px) { .reg-row { grid-template-columns: 1fr 1fr; } }
-
-        .field-err { color: var(--danger, #b42318); font-size: .74rem; margin-top: 4px; }
-        .field-err:empty { display: none; }
-
-        .code-input { font-family: Consolas, 'Courier New', monospace; font-size: 1.15rem; letter-spacing: .12em; text-transform: uppercase; text-align: center; }
-
-        .pwd-wrap { position: relative; }
-        .pwd-wrap input { padding-right: 42px; }
-        .pwd-toggle {
-            position: absolute; top: 50%; right: 6px; transform: translateY(-50%);
-            width: 32px; height: 32px; display: grid; place-items: center;
-            border: none; background: transparent; color: var(--ink-3);
-            cursor: pointer; border-radius: var(--r-sm);
+        @@media (min-width: 1200px) and (max-width: 1799px) {
+            .login-box {
+                zoom: .8;
+            }
         }
-        .pwd-toggle:hover { color: var(--teal-700); background: var(--surface-3); }
 
-        .login-switch { margin-top: 14px; text-align: center; font-size: .85rem; color: var(--ink-3); }
-        .login-switch a { font-weight: 600; color: var(--teal-700); text-decoration: none; }
-        .login-switch a:hover { text-decoration: underline; }
+        .reg-row {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 0 14px;
+        }
+
+        @@media (min-width: 520px) {
+            .reg-row {
+                grid-template-columns: 1fr 1fr;
+            }
+        }
+
+        .field-err {
+            color: var(--danger, #b42318);
+            font-size: .74rem;
+            margin-top: 4px;
+        }
+
+            .field-err:empty {
+                display: none;
+            }
+
+        .code-input {
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 1.15rem;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            text-align: center;
+        }
+
+        .pwd-wrap {
+            position: relative;
+        }
+
+            .pwd-wrap input {
+                padding-right: 42px;
+            }
+
+        .pwd-toggle {
+            position: absolute;
+            top: 50%;
+            right: 6px;
+            transform: translateY(-50%);
+            width: 32px;
+            height: 32px;
+            display: grid;
+            place-items: center;
+            border: none;
+            background: transparent;
+            color: var(--ink-3);
+            cursor: pointer;
+            border-radius: var(--r-sm);
+        }
+
+            .pwd-toggle:hover {
+                color: var(--teal-700);
+                background: var(--surface-3);
+            }
+
+        .login-switch {
+            margin-top: 14px;
+            text-align: center;
+            font-size: .85rem;
+            color: var(--ink-3);
+        }
+
+            .login-switch a {
+                font-weight: 600;
+                color: var(--teal-700);
+                text-decoration: none;
+            }
+
+                .login-switch a:hover {
+                    text-decoration: underline;
+                }
 
         .claim-note {
-            margin: 0 0 14px; padding: 10px 12px; font-size: .8rem; line-height: 1.45;
-            color: var(--ink-2, #344054); background: var(--surface-2, #f6f7f9);
-            border: 1px solid var(--line); border-radius: var(--r-sm);
+            margin: 0 0 14px;
+            padding: 10px 12px;
+            font-size: .8rem;
+            line-height: 1.45;
+            color: var(--ink-2, #344054);
+            background: var(--surface-2, #f6f7f9);
+            border: 1px solid var(--line);
+            border-radius: var(--r-sm);
         }
 
         .login-foot {
-            margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line);
-            text-align: center; font-size: .7rem; color: var(--ink-3); letter-spacing: .04em;
+            margin-top: 18px;
+            padding-top: 14px;
+            border-top: 1px solid var(--line);
+            text-align: center;
+            font-size: .7rem;
+            color: var(--ink-3);
+            letter-spacing: .04em;
         }
     </style>
 </head>
@@ -87,6 +166,7 @@
                     </div>
                 }
 
+                @* OLD notes:
                 <div class="claim-note" id="noteHospital" style="@(isHospital ? "" : "display:none;")">
                     Your hospital is already on the tender list. Choose your district and hospital,
                     then set your mobile, email and password. No activation code is needed.
@@ -95,10 +175,26 @@
                     Your firm is already on the tender list. DGMH should have sent you an <strong>activation code</strong>.
                     Choose your firm, enter the code and set your email / password.
                 </div>
+                *@
+
+                @* NEW notes: provider note uses isProvider, plus a CMS note *@
+                <div class="claim-note" id="noteHospital" style="@(isHospital ? "" : "display:none;")">
+                    Your hospital is already on the tender list. Choose your district and hospital,
+                    then set your mobile, email and password. No activation code is needed.
+                </div>
+                <div class="claim-note" id="noteProvider" style="@(isProvider ? "" : "display:none;")">
+                    Your firm is already on the tender list. DGMH should have sent you an <strong>activation code</strong>.
+                    Choose your firm, enter the code and set your email / password.
+                </div>
+                <div class="claim-note" id="noteCms" style="@(isCms ? "" : "display:none;")">
+                    Choose your district and hospital, then set a password. Only one CMS login can exist per hospital.
+                </div>
 
                 <!-- ROLE SELECTOR -->
-                <div class="role-selector" role="radiogroup" aria-label="Register as" style="grid-template-columns: 1fr 1fr;">
+                @* NEW: 3 columns (OLD was 1fr 1fr) *@
+                <div class="role-selector" role="radiogroup" aria-label="Register as" style="grid-template-columns: 1fr 1fr 1fr;">
 
+                    @* OLD buttons (Vendor and CMS both used !isHospital, so both highlighted together):
                     <div class="role-btn @(isHospital ? "selected" : "")" role="radio" tabindex="0"
                          aria-checked="@(isHospital ? "true" : "false")" onclick="setRole(2, this)">
                         <div class="role-icon"><i class="fa-solid fa-hospital"></i></div>
@@ -113,12 +209,44 @@
                         <div class="role-sub">Laundry Provider</div>
                     </div>
 
+                    <div class="role-btn @(!isHospital ? "selected" : "")" role="radio" tabindex="0"
+                         aria-checked="@(!isHospital ? "true" : "false")" onclick="setRole(4, this)">
+                        <div class="role-icon"><i class="fa-solid fa-truck-fast"></i></div>
+                        <div class="role-label">Hospital</div>
+                        <div class="role-sub">CMS</div>
+                    </div>
+                    *@
+
+                    @* NEW buttons: each uses its own flag *@
+                    <div class="role-btn @(isHospital ? "selected" : "")" role="radio" tabindex="0"
+                         aria-checked="@(isHospital ? "true" : "false")" onclick="setRole(2, this)">
+                        <div class="role-icon"><i class="fa-solid fa-hospital"></i></div>
+                        <div class="role-label">Hospital</div>
+                        <div class="role-sub">Facility</div>
+                    </div>
+
+                    <div class="role-btn @(isProvider ? "selected" : "")" role="radio" tabindex="0"
+                         aria-checked="@(isProvider ? "true" : "false")" onclick="setRole(3, this)">
+                        <div class="role-icon"><i class="fa-solid fa-truck-fast"></i></div>
+                        <div class="role-label">Vendor</div>
+                        <div class="role-sub">Laundry Provider</div>
+                    </div>
+
+                    <div class="role-btn @(isCms ? "selected" : "")" role="radio" tabindex="0"
+                         aria-checked="@(isCms ? "true" : "false")" onclick="setRole(4, this)">
+                        <div class="role-icon"><i class="fa-solid fa-user-shield"></i></div>
+                        <div class="role-label">CMS</div>
+                        <div class="role-sub">Hospital CMS</div>
+                    </div>
+
                 </div>
 
                 <input type="hidden" asp-for="RoleId" id="RoleId" />
 
-                <!-- HOSPITAL -->
-                <div id="hospitalFields" style="@(isHospital ? "" : "display:none;")">
+                <!-- HOSPITAL (also used by CMS) -->
+                @* OLD: <div id="hospitalFields" style="@(isHospital ? "" : "display:none;")"> *@
+                @* NEW: shown for Hospital and CMS *@
+                <div id="hospitalFields" style="@(isHospital || isCms ? "" : "display:none;")">
                     <div class="reg-row">
                         <div class="login-field">
                             <label asp-for="DistrictId">District</label>
@@ -137,8 +265,10 @@
                     <div class="login-hint" style="margin-top:-6px;margin-bottom:10px;">Only hospitals that do not have an account yet are listed.</div>
                 </div>
 
-                <!-- VENDOR -->
-                <div id="providerFields" style="@(!isHospital ? "" : "display:none;")">
+                <!-- VENDOR (the activation code lives in here, so it is hidden for CMS too) -->
+                @* OLD: <div id="providerFields" style="@(!isHospital ? "" : "display:none;")"> *@
+                @* NEW: shown only for Vendor *@
+                <div id="providerFields" style="@(isProvider ? "" : "display:none;")">
                     <div class="login-field">
                         <label asp-for="ProviderId">Firm / Vendor</label>
                         <select asp-for="ProviderId" id="ProviderId" data-selected="@Model.ProviderId">
@@ -154,22 +284,27 @@
                     </div>
                 </div>
 
-                <div class="reg-row">
-                    <div class="login-field">
-                        <label asp-for="Phone">Mobile number <span class="text-danger">*</span></label>
-                        <input asp-for="Phone" maxlength="10" inputmode="numeric" autocomplete="tel" placeholder="10 digit mobile"
-                               required pattern="[6-9][0-9]{9}" title="Enter a 10-digit mobile number starting with 6, 7, 8 or 9" />
-                        <span class="field-err d-block" asp-validation-for="Phone"></span>
-                    </div>
+                @* NEW: Phone + Email wrapped in #contactFields so they hide for CMS.
+                   (OLD: they sat directly in the form, not wrapped.) *@
+                <div id="contactFields" style="@(isCms ? "display:none;" : "")">
+                    <div class="reg-row">
+                        <div class="login-field">
+                            <label asp-for="Phone">Mobile number <span class="text-danger">*</span></label>
+                            <input asp-for="Phone" maxlength="10" inputmode="numeric" autocomplete="tel" placeholder="10 digit mobile"
+                                   required pattern="[6-9][0-9]{9}" title="Enter a 10-digit mobile number starting with 6, 7, 8 or 9" />
+                            <span class="field-err d-block" asp-validation-for="Phone"></span>
+                        </div>
 
-                    <div class="login-field">
-                        <label asp-for="Email">Email <span class="text-danger">*</span></label>
-                        <input asp-for="Email" type="email" maxlength="200" autocomplete="email" placeholder="name@example.com" required />
-                        <span class="field-err d-block" asp-validation-for="Email"></span>
+                        <div class="login-field">
+                            <label asp-for="Email">Email <span class="text-danger">*</span></label>
+                            <input asp-for="Email" type="email" maxlength="200" autocomplete="email" placeholder="name@example.com" required />
+                            <span class="field-err d-block" asp-validation-for="Email"></span>
+                        </div>
                     </div>
+                    <div class="login-hint" style="margin-top:-6px;margin-bottom:10px;">Both are required. Use your own mobile number and email; you can sign in with either one. Made-up numbers or emails are not accepted.</div>
                 </div>
-                <div class="login-hint" style="margin-top:-6px;margin-bottom:10px;">Both are required. Use your own mobile number and email; you can sign in with either one. Made-up numbers or emails are not accepted.</div>
 
+                @* Password row: shown for every role, so it stays outside #contactFields *@
                 <div class="reg-row">
                     <div class="login-field">
                         <label asp-for="Password">Password</label>
@@ -204,7 +339,14 @@
             <div class="login-switch">
                 Already have an account? <a asp-action="Login">Sign in</a>
             </div>
+
+            @* OLD:
             <div class="login-switch" style="margin-top:6px;">
+                Hospital / firm not on the list? <a asp-action="Register" asp-route-roleId="@Model.RoleId">Create a new account</a>
+            </div>
+            *@
+            @* NEW: has an id and is hidden for CMS (the Register page only supports roles 2 and 3) *@
+            <div class="login-switch" id="switchNew" style="margin-top:6px;@(isCms ? "display:none;" : "")">
                 Hospital / firm not on the list? <a asp-action="Register" asp-route-roleId="@Model.RoleId">Create a new account</a>
             </div>
 
@@ -262,6 +404,26 @@
             if (items.length === 0 && emptyText) ddl.options[0].text = emptyText;
         }
 
+        // OLD setRole (only knew roles 2 and 3):
+        // function setRole(roleId, el) {
+        //     document.getElementById("RoleId").value = roleId;
+        //
+        //     document.querySelectorAll(".role-btn").forEach(r => {
+        //         r.classList.remove("selected");
+        //         r.setAttribute("aria-checked", "false");
+        //     });
+        //     el.classList.add("selected");
+        //     el.setAttribute("aria-checked", "true");
+        //
+        //     document.getElementById("hospitalFields").style.display = roleId == 2 ? "" : "none";
+        //     document.getElementById("providerFields").style.display = roleId == 3 ? "" : "none";
+        //     document.getElementById("noteHospital").style.display = roleId == 2 ? "" : "none";
+        //     document.getElementById("noteProvider").style.display = roleId == 3 ? "" : "none";
+        //
+        //     if (roleId == 2) loadDistricts(); else loadProviders();
+        // }
+
+        // NEW setRole: handles Hospital (2), Vendor (3) and CMS (4)
         function setRole(roleId, el) {
             document.getElementById("RoleId").value = roleId;
 
@@ -272,12 +434,26 @@
             el.classList.add("selected");
             el.setAttribute("aria-checked", "true");
 
-            document.getElementById("hospitalFields").style.display = roleId == 2 ? "" : "none";
-            document.getElementById("providerFields").style.display = roleId == 3 ? "" : "none";
-            document.getElementById("noteHospital").style.display = roleId == 2 ? "" : "none";
-            document.getElementById("noteProvider").style.display = roleId == 3 ? "" : "none";
+            const isHosp = roleId == 2, isProv = roleId == 3, isCmsRole = roleId == 4;
+            const show = (id, on) => document.getElementById(id).style.display = on ? "" : "none";
 
-            if (roleId == 2) loadDistricts(); else loadProviders();
+            show("hospitalFields", isHosp || isCmsRole);   // district + hospital: Hospital and CMS
+            show("providerFields", isProv);                // firm + activation code: Vendor only
+            show("contactFields", !isCmsRole);             // phone + email: not for CMS
+            show("noteHospital", isHosp);
+            show("noteProvider", isProv);
+            show("noteCms", isCmsRole);
+            show("switchNew", !isCmsRole);
+
+            if (isProv) { loadProviders(); return; }
+
+            // Hospital and CMS use different hospital lists: clear it and reload
+            const hosp = document.getElementById("HospitalId");
+            hosp.dataset.selected = "";
+            fill(hosp, [], null);
+            loadDistricts();                               // does nothing if already loaded
+            const district = document.getElementById("DistrictId").value;
+            if (district) loadHospitals(district);
         }
 
         document.querySelectorAll(".role-btn").forEach(btn => {
@@ -311,7 +487,15 @@
             const selected = ddl.dataset.selected;
 
             loading(ddl, "Loading hospitals…");
-            fetchJson('/Account/UnclaimedHospitals?districtId=' + encodeURIComponent(districtId))
+
+            // OLD:
+            // fetchJson('/Account/UnclaimedHospitals?districtId=' + encodeURIComponent(districtId))
+
+            // NEW: CMS gets its own list (hospitals with no CMS login yet)
+            const isCms = document.getElementById("RoleId").value == "4";
+            const url = (isCms ? '/Account/UnclaimedCmsHospitals' : '/Account/UnclaimedHospitals')
+                      + '?districtId=' + encodeURIComponent(districtId);
+            fetchJson(url)
                 .then(data => {
                     if (request !== hospitalRequest) return;
                     fill(ddl, data.map(h => ({ id: h.id, name: h.name })), selected, 'No hospital left in this district');
@@ -337,7 +521,12 @@
                 .finally(() => { providerLoading = false; });
         }
 
-        if (document.getElementById("RoleId").value == "2") loadDistricts(); else loadProviders();
+        // OLD first load (only role 2 loaded districts, so ?roleId=4 loaded the vendor list):
+        // if (document.getElementById("RoleId").value == "2") loadDistricts(); else loadProviders();
+
+        // NEW first load: Hospital (2) and CMS (4) load districts, Vendor (3) loads firms
+        const startRole = document.getElementById("RoleId").value;
+        if (startRole == "2" || startRole == "4") loadDistricts(); else loadProviders();
 
         document.querySelectorAll(".pwd-toggle").forEach(btn => {
             btn.addEventListener("click", function () {
