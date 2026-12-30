@@ -295,9 +295,11 @@ namespace LaudaryMis.Controllers
         {
             try
             {
-                model.CreatedBy =
-                    Convert.ToInt32(
-                        User.FindFirst("UserId")?.Value);
+                //model.CreatedBy =
+                //    Convert.ToInt32(
+                //        User.FindFirst("UserId")?.Value);
+
+                model.CreatedBy = Convert.ToInt32(User.FindFirstValue(ClaimTypes.NameIdentifier));
 
                 // Hospital comes from the login; the agreement must be this hospital's own and
                 // it decides the vendor, so none of these can be swapped in the posted form.

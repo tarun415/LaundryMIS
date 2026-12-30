@@ -27,7 +27,7 @@
 <div class="row g-3">
 
     <div class="col-6 col-xl-3">
-        <a asp-action="DailyEntry" class="stat-card is-teal h-100 text-decoration-none">
+        <a asp-action="AcceptPickup" class="stat-card is-teal h-100 text-decoration-none">
             <div class="card-icon"><i class="fa-solid fa-basket-shopping"></i></div>
             <div class="min-w-0">
                 <div class="stat-lbl">Daily Linen Log</div>
@@ -37,17 +37,17 @@
     </div>
 
     <div class="col-6 col-xl-3">
-        <a asp-action="Pending" class="stat-card is-warn h-100 text-decoration-none">
+        <a asp-controller="Report" asp-action="DeliverySummaryReport" class="stat-card is-warn h-100 text-decoration-none">
             <div class="card-icon"><i class="fa-solid fa-hourglass-half"></i></div>
             <div class="min-w-0">
-                <div class="stat-lbl">Pending</div>
+                <div class="stat-lbl">Deliver Summary</div>
                 <div class="stat-sub">Awaiting action</div>
             </div>
         </a>
     </div>
 
     <div class="col-6 col-xl-3">
-        <a asp-action="DailyEntryList" class="stat-card is-navy h-100 text-decoration-none">
+        <a asp-controller="Report" asp-action="DeliveryAgingReport" class="stat-card is-navy h-100 text-decoration-none">
             <div class="card-icon"><i class="fa-solid fa-chart-column"></i></div>
             <div class="min-w-0">
                 <div class="stat-lbl">Reports</div>

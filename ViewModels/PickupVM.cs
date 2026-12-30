@@ -45,6 +45,9 @@ namespace LaudaryMis.ViewModels
         public string HospitalName { get; set; }
         public string ProviderName { get; set; }
         public string WardName { get; set; }
+
+        public string? SupervisorName { get; set; }
+
     }
     public class PickupItemVM
     {

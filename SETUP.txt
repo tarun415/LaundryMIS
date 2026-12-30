@@ -1,0 +1,22 @@
+1. Back up your project, then copy these files over it (same folders).
+2. Add to appsettings.json (inside the outer braces):
+
+  "App": { "BaseUrl": "https://your-site-address" },
+  "Smtp": {
+    "Host": "smtp.example.com",
+    "Port": "587",
+    "User": "account@example.com",
+    "Password": "app-password",
+    "From": "account@example.com"
+  }
+
+   For local testing, BaseUrl is the https://localhost:PORT address the app runs on.
+3. The Admin account needs an email (run in SSMS):
+
+   UPDATE dbo.Tbl_Users SET Email = 'you@example.com' WHERE RoleId = 1 AND UserId = 1;
+
+4. Build and run, then use "Forgot password?" on the sign-in page.
+
+MOBILE OTP
+- Testing: run in Development; the OTP is printed in the console / Debug output.
+- Live: put your SMS gateway call in Services/SmsSender.cs. Until then no SMS is sent outside Development.
