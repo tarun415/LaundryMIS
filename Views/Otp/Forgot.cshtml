@@ -1,0 +1,46 @@
+@{ Layout = null; }
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reset password by OTP</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+</head>
+<body class="bg-light">
+<div class="container py-5" style="max-width:420px">
+    <h3>Reset password by OTP</h3>
+    @if (ViewBag.Error != null) { <div class="alert alert-danger">@ViewBag.Error</div> }
+    @if (ViewBag.Done == true)
+    {
+        <div class="alert alert-success">Password changed. You can sign in now.</div>
+    }
+    else if (ViewBag.Mobile == null)
+    {
+        <form method="post" asp-controller="Otp" asp-action="Send">
+            <select class="form-select mb-3" name="roleId">
+                <option value="2">Hospital</option>
+                <option value="3">Service Provider</option>
+                <option value="5">Supervisor</option>
+            </select>
+            <input class="form-control mb-3" name="mobile" maxlength="10" inputmode="numeric" placeholder="10-digit mobile number" required />
+            <button class="btn btn-primary w-100">Send OTP</button>
+        </form>
+    }
+    else
+    {
+        if (ViewBag.Message != null) { <div class="alert alert-info">@ViewBag.Message</div> }
+        <form method="post" asp-controller="Otp" asp-action="Reset">
+            <input type="hidden" name="roleId" value="@ViewBag.RoleId" />
+            <input type="hidden" name="mobile" value="@ViewBag.Mobile" />
+            <input class="form-control mb-3" name="otp" maxlength="6" inputmode="numeric" autocomplete="one-time-code" placeholder="6-digit OTP" required />
+            <input type="password" class="form-control mb-3" name="newPassword" minlength="8" placeholder="New password" required />
+            <input type="password" class="form-control mb-3" name="confirmPassword" minlength="8" placeholder="Confirm password" required />
+            <button class="btn btn-primary w-100">Set password</button>
+        </form>
+        <p class="mt-2"><a asp-controller="Otp" asp-action="Forgot">Send OTP again</a></p>
+    }
+    <p class="mt-3"><a asp-controller="Account" asp-action="Login">Back to sign in</a></p>
+</div>
+</body>
+</html>

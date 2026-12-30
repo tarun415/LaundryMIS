@@ -78,10 +78,14 @@ namespace LaudaryMis.Repositories
                 dt.AsTableValuedParameter(
                     "dbo.DeliveryItemType"));
 
-            return await con.ExecuteScalarAsync<int>(
-                "sp_SaveDelivery",
-                param,
-                commandType: CommandType.StoredProcedure);
+            //return await con.ExecuteScalarAsync<int>(
+            //    "sp_SaveDelivery",
+            //    param,
+            //    commandType: CommandType.StoredProcedure);
+            var r = await con.QueryFirstOrDefaultAsync<DbResponse>("sp_SaveDelivery", param,
+            commandType: CommandType.StoredProcedure);
+            if (r == null || r.Flag == 0) throw new Exception(r?.Message ?? "Save failed");
+            return r.Flag;
         }
         public async Task<List<DeliveryListVM>> GetDeliveryList()
         {

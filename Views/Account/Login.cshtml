@@ -28,8 +28,14 @@
 
     <style>
         /* Password field affordance — only needed on this page */
-        .pwd-wrap { position: relative; }
-        .pwd-wrap input { padding-right: 42px; }
+        .pwd-wrap {
+            position: relative;
+        }
+
+            .pwd-wrap input {
+                padding-right: 42px;
+            }
+
         .pwd-toggle {
             position: absolute;
             top: 50%;
@@ -45,11 +51,28 @@
             cursor: pointer;
             border-radius: var(--r-sm);
         }
-        .pwd-toggle:hover { color: var(--teal-700); background: var(--surface-3); }
 
-        .login-switch { margin-top: 14px; text-align: center; font-size: .85rem; color: var(--ink-3); }
-        .login-switch a { font-weight: 600; color: var(--teal-700); text-decoration: none; }
-        .login-switch a:hover { text-decoration: underline; }
+            .pwd-toggle:hover {
+                color: var(--teal-700);
+                background: var(--surface-3);
+            }
+
+        .login-switch {
+            margin-top: 14px;
+            text-align: center;
+            font-size: .85rem;
+            color: var(--ink-3);
+        }
+
+            .login-switch a {
+                font-weight: 600;
+                color: var(--teal-700);
+                text-decoration: none;
+            }
+
+                .login-switch a:hover {
+                    text-decoration: underline;
+                }
 
         .login-foot {
             margin-top: 18px;
@@ -62,7 +85,11 @@
         }
 
         /* Desktop fit (fallback when scripts are off; the script below sets the exact value) */
-        @@media (min-width: 1200px) and (max-width: 1799px) { .login-box { zoom: .8; } }
+        @@media (min-width: 1200px) and (max-width: 1799px) {
+            .login-box {
+                zoom: .8;
+            }
+        }
     </style>
 </head>
 
@@ -183,9 +210,11 @@
                         <label for="LoginId" id="LoginIdLabel">@(startRole == 5 ? "Mobile Number" : "Mobile number or Email")</label>
                         <input type="text" id="LoginId" name="LoginId" value="@Model?.LoginId" maxlength="200"
                                autocomplete="username" placeholder="@(startRole == 5 ? "10-digit mobile number" : "10-digit mobile number or email")" />
-                        <div class="login-hint" id="LoginIdHint">@(startRole == 5
-                            ? "Use the mobile number your Service Provider registered for you."
-                            : "Use the mobile number or the email you registered with. Either one works.")</div>
+                        <div class="login-hint" id="LoginIdHint">
+                            @(startRole == 5
+                                                        ? "Use the mobile number your Service Provider registered for you."
+                                                        : "Use the mobile number or the email you registered with. Either one works.")
+                        </div>
                     </div>
                 </div>
 
@@ -205,6 +234,10 @@
                 </button>
 
             </form>
+
+         @*    <div class="login-switch">
+                <a asp-controller="Password" asp-action="Forgot">Forgot password?</a>
+            </div> *@
 
             <div class="login-switch">
                 First time here? <a asp-action="Claim">Register (hospital / firm on the tender list)</a>

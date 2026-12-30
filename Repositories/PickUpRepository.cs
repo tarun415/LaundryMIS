@@ -61,6 +61,8 @@ namespace LaudaryMis.Repositories
 
             param.Add("@IsInfected", model.IsInfected);
 
+            param.Add("@SupervisorName", model.SupervisorName);
+
             param.Add(
                 "@PickupItems",
                 dt.AsTableValuedParameter("dbo.PickupItemType"));

@@ -140,7 +140,7 @@
 
             <div class="col-12 col-md-4">
                 <label class="form-label" for="ln-supervisor">Supervisor</label>
-                <input type="text" id="ln-supervisor" class="form-control" placeholder="Name" />
+                <input type="text" id="ln-supervisor" class="form-control" placeholder="Name" value="@Model.SupervisorName" />
             </div>
 
             <div class="col-12 col-md-8">
@@ -275,6 +275,7 @@
                 ReceivedBy: $("#ln-received").val(),
                 Remarks: $("#ln-remarks").val(),
                 IsInfected: $("#ln-infected").is(":checked"),
+                SupervisorName: $("#ln-supervisor").val(),
                 Items: items
             };
 
